@@ -70,6 +70,7 @@ function rowFields(r: ParsedRow): Partial<Item> {
     ...(r.size ? { size: r.size } : {}),
     ...(r.comment ? { comment: r.comment } : {}),
     ...(r.sourceUrl ? { sourceUrl: r.sourceUrl } : {}),
+    ...(r.imageUrl ? { imageUrl: r.imageUrl } : {}),
   };
 }
 

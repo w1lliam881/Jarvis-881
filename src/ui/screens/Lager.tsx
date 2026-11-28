@@ -12,7 +12,8 @@ import { go } from '../router';
 import type { Route } from '../router';
 import { Bar, Card, Chips, ConfirmButton, Empty, Field, Money, MoneyInput, Page, Pill, RoiPill, Section, Select, Stat, TextInput, TopBand, cx } from '../components/ui';
 import { SaleSheet, DropSheet, CostSheet, openDoorzo } from '../Quick';
-import { findLinks } from '../../domain/doorzolink';
+import { findLinks, itemImage } from '../../domain/doorzolink';
+import { ItemThumb } from '../components/ItemThumb';
 import { Attachments } from './Attachments';
 import { DropPlanCard } from './DropPlan';
 import { OwnerChip } from '../components/OwnerChip';
@@ -127,7 +128,8 @@ function ItemRow({ l, today }: { l: LandedItem; today: string }) {
   const s = isSold(l.item);
   const age = daysBetween(l.drop.date, today);
   return (
-    <a href={`#/lager/plagg/${l.item.id}`} className="flex min-h-[56px] items-center gap-2 border-b border-line-2 py-2 pl-4 pr-2 last:border-0 active:bg-surface-2">
+    <a href={`#/lager/plagg/${l.item.id}`} className="flex min-h-[56px] items-center gap-3 border-b border-line-2 py-2 pl-3 pr-2 last:border-0 active:bg-surface-2">
+      <ItemThumb item={l.item} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[15px]">{l.item.name}</span>
@@ -329,11 +331,14 @@ function DropView({ id }: { id: string }) {
               <tbody>
                 {shown.map((l) => (
                   <tr key={l.item.id} className="border-t border-line-2">
-                    <td className="max-w-[180px] px-3 py-2">
-                      <a href={`#/lager/plagg/${l.item.id}`} className="block truncate font-medium">
-                        {l.item.name}
+                    <td className="max-w-[230px] px-3 py-2">
+                      <a href={`#/lager/plagg/${l.item.id}`} className="flex items-center gap-2.5">
+                        <ItemThumb item={l.item} size={48} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{l.item.name}</span>
+                          <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size].filter(Boolean).join(' · ')}</span>
+                        </span>
                       </a>
-                      <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size].filter(Boolean).join(' · ')}</span>
                     </td>
                     <td className="w-[104px] px-1 py-1.5 lg:w-[136px]">
                       <MoneyInput value={l.item.cost} onCommit={(v) => void updateItem(l.item.id, { cost: v }, 'Inköpspris sparat')} />
@@ -400,6 +405,11 @@ function ItemView({ id }: { id: string }) {
   return (
     <>
       <TopBand title={item.name} back={`#/lager/drop/${drop.id}`} sub={drop.name} right={<OkChip ok={item.ok} label={item.name} onChange={(v) => void setOk('items', item.id, v)} />}>
+        {itemImage(item) && (
+          <a href={item.sourceUrl || itemImage(item)} target="_blank" rel="noreferrer" className="mb-3 block w-fit" aria-label="Öppna plagget på Doorzo">
+            <ItemThumb item={item} size={112} className="rounded-xl ring-white/20" />
+          </a>
+        )}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {item.productId ? (
             <span className="num rounded-lg bg-white/12 px-2.5 py-1 text-[15px] font-medium tracking-wide text-on-forest">{item.productId}</span>

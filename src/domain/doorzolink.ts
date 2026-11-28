@@ -335,3 +335,17 @@ export function sharedLinks(search: string): string {
   const p = new URLSearchParams(search);
   return findLinks([p.get('url'), p.get('text'), p.get('title')].filter(Boolean).join(' ')).join('\n');
 }
+
+/**
+ * Bilden på ett plagg: sparad bild, annars bilden i Doorzo-länken, annars Mercari-bilden från plaggets id
+ * (i länken eller kommentaren). Tom sträng om plagget saknar länk (t.ex. äldre drops).
+ */
+export function itemImage(item: { imageUrl?: string; sourceUrl?: string; comment?: string }): string {
+  if (item.imageUrl) return item.imageUrl;
+  if (item.sourceUrl) {
+    const d = parseDoorzoLink(item.sourceUrl, 14);
+    if (d?.imageUrl) return d.imageUrl;
+  }
+  const m = (item.comment ?? '').match(/\bMercari (m\d{8,})\b/);
+  return m ? `https://static.mercdn.net/item/detail/orig/photos/${m[1]}_1.jpg` : '';
+}

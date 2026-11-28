@@ -29,6 +29,7 @@ Alla poster har: `id`, `version` (ökar vid varje ändring), `createdAt`, `updat
 | saleDate | datum? | |
 | platform | Vinted, Plick, Egen hemsida, Annat | |
 | comment | text | t.ex. annons-ID |
+| imageUrl | text? | bild på plagget från Doorzo-länken; saknas den räknas bilden fram ur länken eller Mercari-id (`itemImage`) |
 | sourceUrl | text? | länken plagget köptes från (Doorzo/Mercari), fylls i från Doorzo-länken |
 | ok | 0, 1, 2 | |
 | saleBooking | individual, aggregate | aggregate = äldre v14-plagg som bokförs samlat per drop och månad |
