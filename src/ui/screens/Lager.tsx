@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, Circle, Copy, ExternalLink, Plus, AlertTriangle, RotateCcw, Search } from 'lucide-react';
 import { adText, measuresFilled, MEASURES } from '../../domain/ad';
 import { useData } from '../../data/store';
-import { addItems, deleteDrop, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
+import { addItems, closeDropIdGaps, deleteDrop, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
 import { daysBetween, monthName, todayISO } from '../../domain/dates';
 import { allLanded, dropStats, isSold, landedForDrop, itemsOfDrop, live, type LandedItem } from '../../domain/metrics';
 import { kr } from '../../domain/money';
@@ -13,6 +13,7 @@ import type { Route } from '../router';
 import { Bar, Card, Chips, ConfirmButton, Empty, Field, Money, MoneyInput, Page, Pill, RoiPill, Section, Select, Stat, TextInput, TopBand, cx } from '../components/ui';
 import { SaleSheet, DropSheet, CostSheet, openDoorzo } from '../Quick';
 import { findLinks, itemImage } from '../../domain/doorzolink';
+import { closeIdGaps } from '../../domain/productid';
 import { ItemThumb } from '../components/ItemThumb';
 import { Attachments } from './Attachments';
 import { DropPlanCard } from './DropPlan';
@@ -269,6 +270,7 @@ function DropView({ id }: { id: string }) {
             <span className="text-[12px] font-normal opacity-80">Klistra in Doorzo-länkar, plaggen hamnar i {drop.name}</span>
           </span>
         </button>
+        <IdGapCard dropId={drop.id} />
         <div className="desk-cols desk-xl">
         <div className="desk-col xl:order-2">
         <Card>
@@ -643,5 +645,36 @@ function AdCard({ item }: { item: Item }) {
         </button>
       </Card>
     </Section>
+  );
+}
+
+/** Visas när produkt-ID i droppen har glapp (t.ex. efter borttagna plagg): en knapp numrerar om i följd. */
+function IdGapCard({ dropId }: { dropId: string }) {
+  const ds = useData();
+  const changes = useMemo(() => closeIdGaps(ds, dropId), [ds, dropId]);
+  const [busy, setBusy] = useState(false);
+  if (!changes || !changes.length) return null;
+  const first = changes[0];
+  const last = changes[changes.length - 1];
+  return (
+    <Card className="flex flex-col gap-2 border-l-4 border-l-sun">
+      <div className="text-[15px] font-semibold">Glapp i produkt-ID</div>
+      <p className="m-0 text-[13px] text-muted">
+        {changes.length} plagg får nya nummer så att serien går i följd: {first.from} blir {first.to}
+        {changes.length > 1 ? ` … ${last.from} blir ${last.to}` : ''}. Gör det innan plaggen märks upp.
+      </p>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          if (await closeDropIdGaps(dropId)) toast(`${changes.length} produkt-ID numrerade om`);
+          setBusy(false);
+        }}
+      >
+        Numrera om utan glapp
+      </button>
+    </Card>
   );
 }

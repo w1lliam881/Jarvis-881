@@ -1,4 +1,4 @@
-import { nextProductIds } from '../domain/productid';
+import { closeIdGaps, nextProductIds } from '../domain/productid';
 import { openChest, withVisit, type SideQuest } from '../game/fun';
 import { live } from '../domain/metrics';
 import { productIdFrom } from '../domain/import-v14';
@@ -560,5 +560,14 @@ export function addQuestTask(q: SideQuest): Promise<boolean> {
     if (live(ds.tasks).some((t) => t.questKey === q.key && t.date === todayISO())) return [];
     const t: Task = { ...baseRecord(), title: q.title, date: todayISO(), done: false, doneAt: null, minutes: q.minutes, priority: 'medel', questKey: q.key, xp: q.xp };
     return [{ collection: 'tasks', record: t as never }];
+  });
+}
+
+/** Tar bort glapp i produkt-ID inom en drop (se closeIdGaps). Sparas som en ändring som går att ångra. */
+export function closeDropIdGaps(dropId: string): Promise<boolean> {
+  return store().save('Produkt-ID numrerade utan glapp', (ds) => {
+    const changes = closeIdGaps(ds, dropId);
+    if (!changes) throw new ValidationError('Kan inte numrera om: ett av de nya numren används redan av ett plagg i en annan drop.');
+    return changes.map((c) => ({ collection: 'items' as const, record: { ...find(ds.items, c.itemId)!, productId: c.to } as never }));
   });
 }
