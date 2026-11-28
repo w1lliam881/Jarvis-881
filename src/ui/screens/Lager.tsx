@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, Circle, Copy, ExternalLink, Plus, AlertTriangle, RotateCcw, Search } from 'lucide-react';
 import { adText, measuresFilled, MEASURES } from '../../domain/ad';
 import { useData } from '../../data/store';
-import { addItems, deleteDrop, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
+import { addItems, closeDropIdGaps, deleteDrop, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
 import { daysBetween, monthName, todayISO } from '../../domain/dates';
 import { allLanded, dropStats, isSold, landedForDrop, itemsOfDrop, live, type LandedItem } from '../../domain/metrics';
 import { kr } from '../../domain/money';
@@ -12,7 +12,9 @@ import { go } from '../router';
 import type { Route } from '../router';
 import { Bar, Card, Chips, ConfirmButton, Empty, Field, Money, MoneyInput, Page, Pill, RoiPill, Section, Select, Stat, TextInput, TopBand, cx } from '../components/ui';
 import { SaleSheet, DropSheet, CostSheet, openDoorzo } from '../Quick';
-import { findLinks } from '../../domain/doorzolink';
+import { findLinks, itemImage } from '../../domain/doorzolink';
+import { closeIdGaps } from '../../domain/productid';
+import { ItemThumb } from '../components/ItemThumb';
 import { Attachments } from './Attachments';
 import { DropPlanCard } from './DropPlan';
 import { OwnerChip } from '../components/OwnerChip';
@@ -127,7 +129,8 @@ function ItemRow({ l, today }: { l: LandedItem; today: string }) {
   const s = isSold(l.item);
   const age = daysBetween(l.drop.date, today);
   return (
-    <a href={`#/lager/plagg/${l.item.id}`} className="flex min-h-[56px] items-center gap-2 border-b border-line-2 py-2 pl-4 pr-2 last:border-0 active:bg-surface-2">
+    <a href={`#/lager/plagg/${l.item.id}`} className="flex min-h-[56px] items-center gap-3 border-b border-line-2 py-2 pl-3 pr-2 last:border-0 active:bg-surface-2">
+      <ItemThumb item={l.item} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-[15px]">{l.item.name}</span>
@@ -267,6 +270,7 @@ function DropView({ id }: { id: string }) {
             <span className="text-[12px] font-normal opacity-80">Klistra in Doorzo-länkar, plaggen hamnar i {drop.name}</span>
           </span>
         </button>
+        <IdGapCard dropId={drop.id} />
         <div className="desk-cols desk-xl">
         <div className="desk-col xl:order-2">
         <Card>
@@ -329,11 +333,14 @@ function DropView({ id }: { id: string }) {
               <tbody>
                 {shown.map((l) => (
                   <tr key={l.item.id} className="border-t border-line-2">
-                    <td className="max-w-[180px] px-3 py-2">
-                      <a href={`#/lager/plagg/${l.item.id}`} className="block truncate font-medium">
-                        {l.item.name}
+                    <td className="max-w-[230px] px-3 py-2">
+                      <a href={`#/lager/plagg/${l.item.id}`} className="flex items-center gap-2.5">
+                        <ItemThumb item={l.item} size={48} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{l.item.name}</span>
+                          <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size].filter(Boolean).join(' · ')}</span>
+                        </span>
                       </a>
-                      <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size].filter(Boolean).join(' · ')}</span>
                     </td>
                     <td className="w-[104px] px-1 py-1.5 lg:w-[136px]">
                       <MoneyInput value={l.item.cost} onCommit={(v) => void updateItem(l.item.id, { cost: v }, 'Inköpspris sparat')} />
@@ -400,6 +407,11 @@ function ItemView({ id }: { id: string }) {
   return (
     <>
       <TopBand title={item.name} back={`#/lager/drop/${drop.id}`} sub={drop.name} right={<OkChip ok={item.ok} label={item.name} onChange={(v) => void setOk('items', item.id, v)} />}>
+        {itemImage(item) && (
+          <a href={item.sourceUrl || itemImage(item)} target="_blank" rel="noreferrer" className="mb-3 block w-fit" aria-label="Öppna plagget på Doorzo">
+            <ItemThumb item={item} size={112} className="rounded-xl ring-white/20" />
+          </a>
+        )}
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {item.productId ? (
             <span className="num rounded-lg bg-white/12 px-2.5 py-1 text-[15px] font-medium tracking-wide text-on-forest">{item.productId}</span>
@@ -633,5 +645,36 @@ function AdCard({ item }: { item: Item }) {
         </button>
       </Card>
     </Section>
+  );
+}
+
+/** Visas när produkt-ID i droppen har glapp (t.ex. efter borttagna plagg): en knapp numrerar om i följd. */
+function IdGapCard({ dropId }: { dropId: string }) {
+  const ds = useData();
+  const changes = useMemo(() => closeIdGaps(ds, dropId), [ds, dropId]);
+  const [busy, setBusy] = useState(false);
+  if (!changes || !changes.length) return null;
+  const first = changes[0];
+  const last = changes[changes.length - 1];
+  return (
+    <Card className="flex flex-col gap-2 border-l-4 border-l-sun">
+      <div className="text-[15px] font-semibold">Glapp i produkt-ID</div>
+      <p className="m-0 text-[13px] text-muted">
+        {changes.length} plagg får nya nummer så att serien går i följd: {first.from} blir {first.to}
+        {changes.length > 1 ? ` … ${last.from} blir ${last.to}` : ''}. Gör det innan plaggen märks upp.
+      </p>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          if (await closeDropIdGaps(dropId)) toast(`${changes.length} produkt-ID numrerade om`);
+          setBusy(false);
+        }}
+      >
+        Numrera om utan glapp
+      </button>
+    </Card>
   );
 }

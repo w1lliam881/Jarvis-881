@@ -76,6 +76,8 @@ export interface Item extends BaseRecord {
   comment: string;
   /** Länken plagget köptes från (Doorzo eller Mercari), om den finns. */
   sourceUrl?: string;
+  /** Bild på plagget (från Doorzo-länken). */
+  imageUrl?: string;
   ok: CheckStatus;
   saleBooking: SaleBooking;
   location: string;

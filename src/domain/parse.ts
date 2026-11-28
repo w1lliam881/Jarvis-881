@@ -28,6 +28,7 @@ export interface ParsedRow {
   size?: string;
   comment?: string;
   sourceUrl?: string;
+  imageUrl?: string;
 }
 
 /**

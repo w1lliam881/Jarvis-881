@@ -99,3 +99,21 @@ describe('Economizer: nästa produkt-ID', () => {
     expect(nextProductIds(ds([], []), 2)).toEqual(['', '']);
   });
 });
+
+import { closeIdGaps } from '../../src/domain/productid';
+describe('glapp i produkt-ID', () => {
+  const item = (id: string, dropId: string, productId: string) => ({ id, dropId, productId, deletedAt: null }) as never;
+  it('numrerar om i följd inom droppen och behåller ordningen', () => {
+    const ds = { items: [item('a', 'dec', 'TS-Gar-2026-216'), item('b', 'dec', 'TS-Gar-2026-217'), item('c', 'dec', 'TS-Gar-2026-220'), item('d', 'dec', 'TS-Gar-2026-223'), item('x', 'okt', 'TS-Gar-2026-100')] } as never;
+    expect(closeIdGaps(ds, 'dec')).toEqual([
+      { itemId: 'c', from: 'TS-Gar-2026-220', to: 'TS-Gar-2026-218' },
+      { itemId: 'd', from: 'TS-Gar-2026-223', to: 'TS-Gar-2026-219' },
+    ]);
+  });
+  it('inga glapp ger inga ändringar, krock med annan drop ger null', () => {
+    const ok = { items: [item('a', 'dec', 'TS-Gar-2026-216'), item('b', 'dec', 'TS-Gar-2026-217')] } as never;
+    expect(closeIdGaps(ok, 'dec')).toEqual([]);
+    const clash = { items: [item('a', 'dec', 'TS-Gar-2026-216'), item('c', 'dec', 'TS-Gar-2026-220'), item('x', 'okt', 'TS-Gar-2026-217')] } as never;
+    expect(closeIdGaps(clash, 'dec')).toBeNull();
+  });
+});

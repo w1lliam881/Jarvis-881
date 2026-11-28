@@ -113,3 +113,14 @@ describe('alla sorters Doorzo-länkar läggs in', () => {
     expect(t('hej https://www.vinted.se/items/1 och google.com')).toHaveLength(0);
   });
 });
+
+import { itemImage } from '../../src/domain/doorzolink';
+describe('bild på plagget', () => {
+  it('sparad bild, bild i länken, Mercari-id i länken eller kommentaren, annars ingen', () => {
+    expect(itemImage({ imageUrl: 'https://x/a.jpg' })).toBe('https://x/a.jpg');
+    expect(itemImage({ sourceUrl: 'https://www.doorzo.com/en/mall/mercari/detail/abc?Asin=m1&Image=https://static.mercdn.net/item/detail/orig/photos/m27864058974_1.jpg' })).toContain('m27864058974_1.jpg');
+    expect(itemImage({ sourceUrl: 'https://nh5.doorzo.com/en/mall/mercari/detail/68747470733a2f2f7777772e6d6572636172692e636f6d2f6a702f6974656d732f6d36333536333934353636312f' })).toBe('https://static.mercdn.net/item/detail/orig/photos/m63563945661_1.jpg');
+    expect(itemImage({ comment: '2 500 yen · Mercari m75134907196' })).toContain('m75134907196_1.jpg');
+    expect(itemImage({ comment: 'gammalt plagg' })).toBe('');
+  });
+});

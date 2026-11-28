@@ -13,6 +13,7 @@ import { doorzoComment, findLinks, openDoorzoDrop, parseDoorzoText, type DoorzoI
 import { CATEGORIES, PLATFORMS, type Category, type EventType, type Platform } from '../domain/types';
 import { Field, MoneyInput, Select, Sheet, confetti, cx } from './components/ui';
 import { toast } from './Boot';
+import { ItemThumb } from './components/ItemThumb';
 
 export type QuickKind = 'menu' | 'sale' | 'cost' | 'task' | 'drop' | 'mail' | 'doorzo';
 
@@ -117,7 +118,8 @@ export function SaleSheet({ onClose, itemId: preset }: { onClose: () => void; it
       {chosen ? (
         <div className="flex flex-col gap-3">
           <div className="card flex items-center justify-between gap-3 bg-accent-soft p-3">
-            <div className="min-w-0">
+            <ItemThumb item={chosen.item} size={52} />
+            <div className="min-w-0 flex-1">
               <div className="truncate font-semibold">{chosen.item.name}</div>
               {chosen.item.productId && <div className="num text-[13px]">{chosen.item.productId}</div>}
               <div className="text-[13px] text-muted">
@@ -168,8 +170,9 @@ export function SaleSheet({ onClose, itemId: preset }: { onClose: () => void; it
           <input className="field" placeholder={`Sök bland ${unsold.length} osålda plagg…`} value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="card overflow-hidden">
             {list.map((l) => (
-              <button key={l.item.id} type="button" onClick={() => setSel(l.item.id)} className="flex min-h-[52px] w-full items-center justify-between gap-3 border-b border-line-2 px-4 py-2.5 text-left last:border-b-0 active:bg-surface-2">
-                <span className="min-w-0">
+              <button key={l.item.id} type="button" onClick={() => setSel(l.item.id)} className="flex min-h-[52px] w-full items-center justify-between gap-3 border-b border-line-2 px-3 py-2 text-left last:border-b-0 active:bg-surface-2">
+                <ItemThumb item={l.item} size={40} />
+                <span className="min-w-0 flex-1">
                   <span className="block truncate">{l.item.name}</span>
                   <span className="block truncate text-[12px] text-muted">
                     {[l.item.productId, l.item.brand, l.item.size, l.drop.name].filter(Boolean).join(' · ')}
@@ -319,7 +322,7 @@ export function DropSheet({ onClose, doorzo = false }: { onClose: () => void; do
   const textRows = useMemo(() => parseLines(text), [text]);
   const rows: ParsedRow[] = useMemo(
     () => [
-      ...linked.map((d) => ({ name: d.name, category: d.category, cost: d.cost, weightKg: d.weightKg, brand: d.brand, model: d.model, size: d.size, comment: doorzoComment(d), sourceUrl: d.sourceUrl })),
+      ...linked.map((d) => ({ name: d.name, category: d.category, cost: d.cost, weightKg: d.weightKg, brand: d.brand, model: d.model, size: d.size, comment: doorzoComment(d), sourceUrl: d.sourceUrl, imageUrl: d.imageUrl || undefined })),
       ...textRows,
     ],
     [linked, textRows],
