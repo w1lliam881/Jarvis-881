@@ -88,6 +88,8 @@ Noter dokumenterar rådets samtal och sätter upp en lapp på anslagstavlan på 
 
 ## Modeller och tunga jobb
 
+**Starta en agent (alla rundor):** använd Agent-verktyget med `subagent_type` = agentens namn. Finns inte den typen (agenterna laddas när sessionen startar, och rundorna klonar repot efteråt): använd `subagent_type` "general-purpose" med `model` från raden `model:` i `.claude/agents/<agent>.md` (haiku, sonnet eller opus), och börja uppdraget med "Läs `.claude/agents/<agent>.md`, `docs/agenter/DATA.md` och `docs/agenter/CHATT.md` och följ dem exakt som <Agent>." Kör aldrig Advisor eller Coach på något annat än Sonnet.
+
 Rundorna körs på **Haiku** för att spara på Williams användning i Claude Pro. **Advisor** och **Coach Claude** kör på **Sonnet**: när Advisor ska skriva något (morgonbriefingen, kommentar på förslag, svar i `dm:advisor`, veckomötet) startas agenten `advisor` med Agent-verktyget (subagent_type "advisor"), som har Sonnet i sin fil. **Builder** och **Reviewer** kör på Opus.
 
 **Tunga jobb:** märker en agent på Haiku att uppgiften är för svår för att göra bra (stor analys, många steg, kod, osäkra siffror), gör den inte jobbet halvdant. Den frågar William först:

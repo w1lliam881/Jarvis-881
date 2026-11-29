@@ -3,7 +3,7 @@ import { LocalBackend } from '../data/local';
 import { MemoryBackend } from '../data/memory';
 import { Store, setStore } from '../data/store';
 import type { Backend } from '../data/backend';
-import { todayISO } from '../domain/dates';
+import { dayOf, todayISO } from '../domain/dates';
 import { generateQuests, settleGame, type Quest } from '../game/engine';
 import { supabaseConfigured } from '../data/supabase-config';
 
@@ -90,7 +90,7 @@ export function Boot({ children }: { children: ReactNode }) {
         try {
           const today = todayISO();
           const list = await backend.listBackups();
-          if (s.ds && (s.ds.drops.length || s.ds.vouchers.length) && !list.some((b) => b.at.slice(0, 10) === today && b.note.startsWith('Daglig')))
+          if (s.ds && (s.ds.drops.length || s.ds.vouchers.length) && !list.some((b) => dayOf(b.at) === today && b.note.startsWith('Daglig')))
             await backend.createBackup('Daglig kopia', s.ds);
         } catch {
           /* backup får aldrig stoppa appen */

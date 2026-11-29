@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentMessage, ChatThread } from '../domain/agents';
 import { store } from './store';
 
@@ -39,28 +39,51 @@ export function markSeen(thread: ChatThread) {
   }
 }
 
-export function useAgentChat() {
+/**
+ * Chatten med agenterna. Första hämtningen tar de 400 senaste meddelandena; sedan hämtas bara nya meddelanden
+ * var 30:e sekund (när sidan syns), och allt hämtas om var 5:e minut så att godkännanden från andra enheter syns.
+ * poll: false = hämta en gång (t.ex. morgonpopupen), ingen uppdatering i bakgrunden.
+ */
+export function useAgentChat(opts: { poll?: boolean } = {}) {
+  const poll = opts.poll !== false;
   const chat = store().backend.agentChat;
   const [msgs, setMsgs] = useState<AgentMessage[] | null>(null);
   const [err, setErr] = useState('');
-  const load = useCallback(async () => {
-    if (!chat) {
-      setMsgs(readLocal());
-      return;
-    }
-    try {
-      setMsgs(await chat.list(400));
-      setErr('');
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-      setMsgs((m) => m ?? []);
-    }
-  }, [chat]);
+  const latest = useRef('');
+  const lastFull = useRef(0);
+  const load = useCallback(
+    async (full = true) => {
+      if (!chat) {
+        setMsgs(readLocal());
+        return;
+      }
+      try {
+        const doFull = full || !latest.current || Date.now() - lastFull.current > 5 * 60_000;
+        const got = await chat.list(doFull ? 400 : 100, doFull ? undefined : latest.current);
+        if (doFull) {
+          lastFull.current = Date.now();
+          setMsgs(got);
+        } else if (got.length) {
+          setMsgs((cur) => {
+            const have = new Set((cur ?? []).map((m) => m.id));
+            return [...got.filter((m) => !have.has(m.id)), ...(cur ?? [])];
+          });
+        }
+        for (const m of got) if (m.at > latest.current) latest.current = m.at;
+        setErr('');
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : String(e));
+        setMsgs((m) => m ?? []);
+      }
+    },
+    [chat],
+  );
   useEffect(() => {
-    void load();
-    const t = setInterval(() => document.visibilityState === 'visible' && void load(), 30000);
+    void load(true);
+    if (!poll) return;
+    const t = setInterval(() => document.visibilityState === 'visible' && void load(false), 30000);
     return () => clearInterval(t);
-  }, [load]);
+  }, [load, poll]);
 
   const send = async (thread: ChatThread, body: string, replyTo: string | null = null): Promise<string | null> => {
     const text = body.trim();
@@ -83,6 +106,7 @@ export function useAgentChat() {
 
   const decide = async (id: string, status: 'godkänd' | 'avvisad'): Promise<string | null> => {
     if (!chat) {
+      if (readLocal().find((m) => m.id === id)?.status !== 'väntar') return 'Förslaget är redan besvarat.';
       const next = readLocal().map((m) => (m.id === id ? { ...m, status } : m));
       writeLocal(next);
       setMsgs(next);

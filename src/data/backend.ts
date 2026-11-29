@@ -46,7 +46,8 @@ export interface Backend {
   agentRuns?: (limit: number) => Promise<AgentRun[]>;
   /** Chatten med agenterna (telefonen i husen och gruppchatten). Finns bara med Supabase. */
   agentChat?: {
-    list: (limit: number) => Promise<AgentMessage[]>;
+    /** Senaste meddelandena. since: bara de som skrivits efter den tiden (snabb uppdatering). */
+    list: (limit: number, since?: string) => Promise<AgentMessage[]>;
     send: (thread: ChatThread, body: string, replyTo?: string | null) => Promise<void>;
     decide: (id: string, status: 'godkänd' | 'avvisad') => Promise<void>;
   };

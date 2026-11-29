@@ -391,3 +391,27 @@ export function findDuplicateSales(ds: Dataset): DuplicateSale[] {
 export function unlinkedSales(ds: Dataset): Voucher[] {
   return ds.vouchers.filter((v) => !v.deletedAt && v.source !== 'auto' && !v.itemId && !v.dropId && saleAmount(v) > 0);
 }
+
+/**
+ * Skulle ändringen (before → after) kräva att ett automatiskt verifikat i låst period ändras, skapas eller tas bort?
+ * Låsta verifikat rörs aldrig, så då skulle bokföringen och plaggen glida isär (t.ex. en försäljning med datum i
+ * låst period som syns i rapporterna men inte i bokföringen). Returnerar ett felmeddelande, eller null.
+ */
+export function lockedLedgerConflict(before: Dataset, after: Dataset): string | null {
+  const lock = after.settings.lockedThrough ?? before.settings.lockedThrough;
+  if (!lock) return null;
+  const a = new Map(desiredAll(before).map((d) => [d.key, d]));
+  const b = new Map(desiredAll(after).map((d) => [d.key, d]));
+  for (const key of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(key);
+    const y = b.get(key);
+    const touchesLock = (x && x.date <= lock) || (y && y.date <= lock);
+    if (!touchesLock) continue;
+    const same = !!x && !!y && x.date === y.date && sameLines(x.lines, y.lines);
+    if (!same) {
+      const date = (y && y.date <= lock ? y.date : x?.date) ?? lock;
+      return `Ändringen påverkar bokföringen ${date}, som är låst till och med ${lock}. Välj ett datum efter ${lock}, eller ta bort låsningen under Ekonomi först.`;
+    }
+  }
+  return null;
+}

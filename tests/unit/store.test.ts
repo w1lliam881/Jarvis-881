@@ -172,6 +172,33 @@ describe('ändringslogg', () => {
     expect(s.ds!.items.find((i) => i.id === item.id)!.salePrice).toBe(0);
   });
 
+  it('försäljning med datum i låst period stoppas (annars syns den i rapporten men inte i bokföringen)', async () => {
+    await createDrop({ name: 'P', date: '2026-09-01' }, parseLines('Jeans 100'));
+    const item = s.ds!.items[0];
+    await lockThrough('2026-10-31');
+    const before = income();
+    expect(await sellItem(item.id, 80000, '2026-10-15', 'Vinted')).toBe(false);
+    expect(s.status.message).toMatch(/låst till och med 2026-10-31/);
+    expect(s.ds!.items.find((i) => i.id === item.id)!.salePrice).toBe(0);
+    expect(income()).toBe(before);
+    // Efter låsningen går det bra, och verifikatet skapas
+    expect(await sellItem(item.id, 80000, '2026-11-02', 'Vinted')).toBe(true);
+    expect(income()).toBe(before + 80000);
+  });
+
+  it('ändrat inköpspris i en drop i låst period stoppas, nya drops påverkas inte', async () => {
+    await createDrop({ name: 'Gammal', date: '2026-09-01' }, parseLines('Jeans 100'));
+    await createDrop({ name: 'Ny', date: '2026-11-20' }, parseLines('Jacka 200'));
+    await lockThrough('2026-10-31');
+    const gammal = s.ds!.items.find((i) => i.name === 'Jeans')!;
+    const ny = s.ds!.items.find((i) => i.name === 'Jacka')!;
+    expect(await updateItem(gammal.id, { cost: 12000 })).toBe(false);
+    expect(s.ds!.items.find((i) => i.id === gammal.id)!.cost).toBe(10000);
+    expect(await updateItem(ny.id, { cost: 25000 })).toBe(true);
+    // Ändringar som inte rör bokföringen går alltid
+    expect(await updateItem(gammal.id, { location: 'Låda 2' })).toBe(true);
+  });
+
   it('samlat bokfört plagg (bk = 1): kopplingen ger inte dubbel intäkt', async () => {
     await createDrop({ name: 'Gammal', date: '2026-08-01' }, parseLines('Jeans 100\nJacka 100'));
     const [a, b] = s.ds!.items;

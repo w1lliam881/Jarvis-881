@@ -5,7 +5,7 @@ import { live } from '../domain/metrics';
 import { productIdFrom } from '../domain/import-v14';
 import { baseRecord, newId } from '../domain/defaults';
 import { eventLines, EVENT_TYPES, lockedSaleConflict, nextVoucherNr } from '../domain/ledger';
-import { todayISO } from '../domain/dates';
+import { dayOf, todayISO } from '../domain/dates';
 import type { ParsedRow } from '../domain/parse';
 import type {
   Attachment,
@@ -540,7 +540,7 @@ export async function recordVisit(who: string): Promise<void> {
   if (!(ds.game.visits ?? {})[who.toLowerCase()]?.length) {
     try {
       const log = await s.backend.changelog(500);
-      seed = [...new Set(log.filter((e) => e.by.toLowerCase() === who.toLowerCase()).map((e) => e.at.slice(0, 10)))];
+      seed = [...new Set(log.filter((e) => e.by.toLowerCase() === who.toLowerCase()).map((e) => dayOf(e.at)))];
     } catch {
       seed = [];
     }

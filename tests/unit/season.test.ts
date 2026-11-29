@@ -102,3 +102,13 @@ describe('julmusiken', () => {
     expect(MELODY.every(([n]) => /^[A-G]\d$/.test(n))).toBe(true);
   });
 });
+
+import { dayOf } from '../../src/domain/dates';
+describe('svenskt datum för tidsstämplar', () => {
+  it('kvart över midnatt svensk tid räknas som nästa dag, inte UTC', () => {
+    expect(dayOf('2026-11-29T23:15:00.000Z')).toBe('2026-11-30');
+    expect(dayOf('2026-07-01T22:30:00.000Z')).toBe('2026-07-02'); // sommartid
+    expect(dayOf('2026-11-29T10:00:00.000Z')).toBe('2026-11-29');
+    expect(dayOf('2026-11-29')).toBe('2026-11-29');
+  });
+});
