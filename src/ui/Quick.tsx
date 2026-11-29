@@ -448,7 +448,7 @@ function DoorzoLinks({ items, setItems, yenPerSek, autoFocus }: { items: DoorzoI
   const edit = (i: number, patch: Partial<DoorzoItem>) => setItems((cur) => cur.map((d, k) => (k === i ? { ...d, ...patch } : d)));
   return (
     <div className="flex flex-col gap-2">
-      <Field label="Från Doorzo" hint={`Klistra in länken till plagget. Märke, modell, storlek, kategori och pris fylls i. Priset räknas om med ${yenPerSek} yen per krona (Inställningar); Doorzos avgift och frakt läggs på droppen.`}>
+      <Field label="Från Doorzo" hint={`Klistra in länken till plagget. Märke, modell, storlek, kategori och pris fylls i. Priset räknas om med ${yenPerSek} yen per krona och är bara plaggets pris. Doorzos avgift och växling lägger du på efteråt med Stäm av mot banken på droppens sida.`}>
         <div className="flex gap-2">
           <input className="field min-w-0 flex-1" inputMode="url" value={link} onChange={(e) => take(e.target.value)} placeholder="https://www.doorzo.com/…" aria-label="Doorzo-länk" autoFocus={autoFocus && !items.length} />
           <button type="button" onClick={() => void paste()} className="btn btn-primary shrink-0 px-4" aria-label="Klistra in länk från urklipp">

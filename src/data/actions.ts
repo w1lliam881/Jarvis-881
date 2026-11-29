@@ -1,4 +1,5 @@
 import { closeIdGaps, nextProductIds } from '../domain/productid';
+import { matchPaid } from '../domain/reconcile';
 import { openChest, withVisit, type SideQuest } from '../game/fun';
 import { live } from '../domain/metrics';
 import { productIdFrom } from '../domain/import-v14';
@@ -569,5 +570,15 @@ export function closeDropIdGaps(dropId: string): Promise<boolean> {
     const changes = closeIdGaps(ds, dropId);
     if (!changes) throw new ValidationError('Kan inte numrera om: ett av de nya numren används redan av ett plagg i en annan drop.');
     return changes.map((c) => ({ collection: 'items' as const, record: { ...find(ds.items, c.itemId)!, productId: c.to } as never }));
+  });
+}
+
+/** Stämmer av en drop mot banken: plaggens inköp blir tillsammans exakt det som drogs (se matchPaid). Går att ångra. */
+export function matchDropToPaid(dropId: string, paid: Ore): Promise<boolean> {
+  return store().save(`Inköp avstämt mot banken (${(paid / 100).toLocaleString('sv-SE')} kr)`, (ds) => {
+    const items = live(ds.items).filter((i) => i.dropId === dropId);
+    const changes = matchPaid(items, paid);
+    if (!changes) throw new ValidationError('Skriv beloppet som drogs från kontot.');
+    return changes.map((c) => ({ collection: 'items' as const, record: { ...find(ds.items, c.itemId)!, cost: c.to } as never }));
   });
 }
