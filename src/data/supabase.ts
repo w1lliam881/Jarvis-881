@@ -287,8 +287,10 @@ export class SupabaseBackend implements Backend {
   };
 
   agentChat = {
-    list: async (limit: number): Promise<AgentMessage[]> => {
-      const { data, error } = await sb().from('agent_messages').select('*').order('at', { ascending: false }).limit(limit);
+    list: async (limit: number, since?: string): Promise<AgentMessage[]> => {
+      let q = sb().from('agent_messages').select('*').order('at', { ascending: false }).limit(limit);
+      if (since) q = q.gt('at', since);
+      const { data, error } = await q;
       if (error) throw new Error(/does not exist|schema cache/i.test(error.message) ? 'Chatten är inte uppsatt i databasen än (migration 0003).' : error.message);
       return (data ?? []).map((r) => ({ id: r.id, at: r.at, thread: r.thread, sender: r.sender, author: r.author, body: r.body, kind: r.kind, status: r.status, replyTo: r.reply_to, options: Array.isArray(r.options) ? r.options : null })) as AgentMessage[];
     },
@@ -297,8 +299,16 @@ export class SupabaseBackend implements Backend {
       if (error) throw new Error(`Kunde inte skicka: ${error.message}`);
     },
     decide: async (id: string, status: 'godkänd' | 'avvisad'): Promise<void> => {
-      const { error } = await sb().from('agent_messages').update({ status, decided_at: new Date().toISOString(), decided_by: this.email }).eq('id', id).eq('kind', 'förslag');
+      // Bara ett förslag som väntar kan besvaras, så att ett dubbeltryck (eller två enheter) inte ger två uppgifter
+      const { data, error } = await sb()
+        .from('agent_messages')
+        .update({ status, decided_at: new Date().toISOString(), decided_by: this.email })
+        .eq('id', id)
+        .eq('kind', 'förslag')
+        .eq('status', 'väntar')
+        .select('id');
       if (error) throw new Error(`Kunde inte spara ditt svar: ${error.message}`);
+      if (!data?.length) throw new Error('Förslaget är redan besvarat.');
     },
   };
 

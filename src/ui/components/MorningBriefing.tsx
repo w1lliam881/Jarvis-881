@@ -18,7 +18,7 @@ function shownId(): string {
 }
 
 export function MorningBriefing({ enabled }: { enabled: boolean }) {
-  const chat = useAgentChat();
+  const chat = useAgentChat({ poll: false });
   const [open, setOpen] = useState(false);
   const brief = chat.msgs ? todaysBriefing(chat.msgs) : null;
   useEffect(() => {

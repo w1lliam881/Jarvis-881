@@ -13,6 +13,13 @@ export function todayISO(now: Date = new Date()): ISODate {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/** Svenskt datum för en tidsstämpel (inte UTC), t.ex. "2026-11-29T23:30:00Z" → "2026-11-30". */
+export function dayOf(iso: string): ISODate {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : todayISO(d);
+}
+
 export function nowISO(): string {
   return new Date().toISOString();
 }

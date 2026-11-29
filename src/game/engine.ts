@@ -1,6 +1,6 @@
 import { runChecks, healthScore } from '../domain/checks';
 import { orderPlan, maxPriceFor } from '../domain/calc';
-import { addDays, daysBetween, isoWeek, monthOf, prevMonth, todayISO, weekStart } from '../domain/dates';
+import { addDays, dayOf, daysBetween, isoWeek, monthOf, prevMonth, todayISO, weekStart } from '../domain/dates';
 import { findDuplicateSales, unlinkedSales } from '../domain/ledger';
 import { allLanded, history, isSold, live, periodPL } from '../domain/metrics';
 import type { Dataset, GameState, ISODate } from '../domain/types';
@@ -206,7 +206,7 @@ export function generateQuests(ds: Dataset, today: ISODate, activeIds: Set<strin
   // --- Smartare inköp ---
   const plan = orderPlan(ds, today);
   const soon = plan.orderBy === 'nu' || (typeof plan.orderBy === 'string' && daysBetween(today, plan.orderBy) <= 14);
-  const candWeek = live(ds.candidates).filter((c) => c.createdAt.slice(0, 10) >= w0).length;
+  const candWeek = live(ds.candidates).filter((c) => dayOf(c.createdAt) >= w0).length;
   if (soon && plan.salesPerWeek > 0)
     add({ id: `calc:${week}`, scope: 'vecka', category: 'Inköp', title: 'Gör kalkyl på 3 Doorzo-plagg inför nästa order', detail: `Lagret räcker ungefär ${plan.weeksOfStock.toFixed(1)} veckor.`, benefit: 'Köp bara det som klarar dina krav', priority: 2, minutes: 15, progress: { cur: Math.min(3, candWeek), target: 3 }, route: '#/planering/kalkyl' });
   if (ds.settings.budget === 0 && soon)
@@ -342,7 +342,7 @@ export const BOSS_XP = 300;
 export const BOSS_HP = 3;
 
 export function xpInfo(ds: Dataset, today: ISODate = todayISO(), who?: string): XpBreakdown {
-  const start = ds.settings.gameStartedAt?.slice(0, 10) ?? today;
+  const start = (ds.settings.gameStartedAt ? dayOf(ds.settings.gameStartedAt) : today);
   const fromSales = live(ds.items).filter((i) => isSold(i) && (i.saleDate ?? '') >= start).length * 5;
   const fromQuests = Object.values(ds.game.completed).reduce((s, c) => s + c.xp, 0);
   let fromBadges = 0;
@@ -376,7 +376,7 @@ export function settleGame(ds: Dataset, before: Quest[], today: ISODate = todayI
   let changed = false;
   // Tak: högst fyra drop-uppdrag om dagen, så att XP inte kan samlas med påhittade drops
   const dropQuest = (id: string) => /^(customs|shipping|unbox):/.test(id);
-  let dropToday = Object.entries(completed).filter(([k, c]) => dropQuest(k) && c.at.slice(0, 10) === today).length;
+  let dropToday = Object.entries(completed).filter(([k, c]) => dropQuest(k) && dayOf(c.at) === today).length;
   for (const q of after) {
     if (q.done && activeIds.has(q.id) && !completed[q.id]) {
       if (dropQuest(q.id) && dropToday >= 4) continue;

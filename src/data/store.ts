@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { newId } from '../domain/defaults';
-import { diffLedger, nextVoucherNr } from '../domain/ledger';
+import { diffLedger, lockedLedgerConflict, nextVoucherNr } from '../domain/ledger';
 import type { ChangeLogEntry, CollectionName, Dataset, GameState, RecordOf, Settings, Voucher } from '../domain/types';
 import { productIdFrom } from '../domain/import-v14';
 import { applyMutations, ConflictError, ValidationError, type Backend, type Mutation } from './backend';
@@ -94,6 +94,9 @@ export class Store {
       }
       try {
         const { muts, log, before } = this.prepare(this.ds, changes);
+        // Låst period: stoppa ändringar som skulle kräva att ett låst verifikat ändras (annars glider bokföringen isär)
+        const lockErr = lockedLedgerConflict(this.ds, applyMutations(this.ds, muts));
+        if (lockErr) throw new ValidationError(lockErr);
         await this.backend.commit(muts, log);
         this.ds = applyMutations(this.ds, muts);
         if (opts.undoable !== false) {

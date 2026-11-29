@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, MessagesSquare, Send, Smartphone, X } from 'lucide-react';
 import { markSeen, seenAt, useAgentChat } from '../../data/chat';
 import { addTask } from '../../data/actions';
+import { store } from '../../data/store';
+import { live } from '../../domain/metrics';
 import {
   AGENTS,
   CHAT_SCHEDULE,
@@ -425,12 +427,17 @@ export function CouncilPhone({ xmas, embedded = false, onClose }: { xmas: boolea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedded, thread.length]);
 
+  const deciding = useRef(new Set<string>());
   const decide = async (m: AgentMessage, s: 'godkänd' | 'avvisad') => {
+    if (deciding.current.has(m.id)) return; // dubbeltryck
+    deciding.current.add(m.id);
     const err = await chat.decide(m.id, s);
+    deciding.current.delete(m.id);
     if (err) return toast(err, 'error');
     if (s === 'godkänd') {
-      const title = taskFromProposal(m);
-      const ok = await addTask(`${title} (${agentById(m.sender)?.name ?? 'agent'})`, undefined, 'hög');
+      const title = `${taskFromProposal(m)} (${agentById(m.sender)?.name ?? 'agent'})`;
+      if (live(store().ds?.tasks ?? []).some((t) => t.title === title)) return toast('Godkänt (uppgiften fanns redan i Att göra)');
+      const ok = await addTask(title, undefined, 'hög');
       toast(ok ? 'Godkänt och tillagt i Att göra' : 'Godkänt, men uppgiften kunde inte sparas', ok ? 'ok' : 'error');
     } else toast('Avvisat');
   };

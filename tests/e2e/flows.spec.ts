@@ -141,6 +141,25 @@ test('alla sorters Doorzo-länkar läggs in, även utan namn och pris', async ({
   await expect(page.getByLabel('Från Doorzo: Surugaya 123456')).toBeVisible();
 });
 
+test('stäm av droppen mot banken fördelar skillnaden på plaggen', async ({ page }) => {
+  await importV14(page);
+  await page.getByLabel('Klistra in Doorzo-länk', { exact: true }).fill(
+    'https://www.doorzo.com/item?Asin=m11111111111&Price=3000&Title=Nudie+Grim+Tim+W31 https://www.doorzo.com/item?Asin=m22222222222&Price=1500&Title=Levis+501+W32',
+  );
+  await page.getByRole('button', { name: 'Skapa drop med 2 plagg' }).click();
+  await expect(page.getByText(/Sparat · Ny drop/)).toBeVisible();
+  await page.goto('/#/lager/drops');
+  await page.getByRole('link', { name: /Drop 10/ }).click();
+  await page.getByRole('button', { name: /Stäm av mot banken/ }).click();
+  const paid = page.getByLabel('Dragits från kontot');
+  await paid.fill('360');
+  await paid.blur();
+  await expect(page.getByText(/Skillnad: \+/)).toBeVisible();
+  await page.getByRole('button', { name: 'Fördela på plaggen' }).click();
+  await expect(page.getByText(/Inköpet stämmer nu med banken: 360 kr/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Stäm av mot banken/ })).toContainText('Plaggen: 360 kr');
+});
+
 test('delad länk till appen öppnar inköpet', async ({ page }) => {
   await importV14(page);
   await page.goto('/?text=' + encodeURIComponent('https://www.doorzo.com/item?Asin=m27864058974&Price=3000&Title=Nudie+Grim+Tim+W31') + '#/idag');

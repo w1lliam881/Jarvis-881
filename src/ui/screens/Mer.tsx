@@ -5,7 +5,7 @@ import { updateSettings } from '../../data/actions';
 import type { BackupInfo } from '../../data/backend';
 import type { ChangeLogEntry, Dataset } from '../../domain/types';
 import { backupJson } from '../../domain/export';
-import { todayISO } from '../../domain/dates';
+import { dayOf, todayISO } from '../../domain/dates';
 import type { Route } from '../router';
 import { Card, Chips, ConfirmButton, Empty, Field, Page, Row, Section, Segmented, TextInput, Toggle, TopBand, cx } from '../components/ui';
 import { changeDetails, initial, isSystemChange } from '../../domain/changes';
@@ -298,7 +298,7 @@ function Log() {
   const people = [...new Set((list ?? []).map((e) => e.by))];
   const shown = (list ?? []).filter((e) => (who === 'alla' ? true : who === 'jag' ? e.by === me : e.by !== me) && (sys || !isSystemChange(e)));
   const days = new Map<string, ChangeLogEntry[]>();
-  for (const e of shown) days.set(e.at.slice(0, 10), [...(days.get(e.at.slice(0, 10)) ?? []), e]);
+  for (const e of shown) days.set(dayOf(e.at), [...(days.get(dayOf(e.at)) ?? []), e]);
   const verb: Record<string, string> = { skapa: 'Lade till', ändra: 'Ändrade', 'ta bort': 'Tog bort', återställ: 'Återställde' };
   return (
     <>

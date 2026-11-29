@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronRight, Circle, Copy, ExternalLink, Plus, AlertTriangle, RotateCcw, Search } from 'lucide-react';
 import { adText, measuresFilled, MEASURES } from '../../domain/ad';
 import { useData } from '../../data/store';
-import { addItems, closeDropIdGaps, deleteDrop, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
+import { addItems, closeDropIdGaps, deleteDrop, matchDropToPaid, updateSettings, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
 import { daysBetween, monthName, todayISO } from '../../domain/dates';
 import { allLanded, dropStats, isSold, landedForDrop, itemsOfDrop, live, type LandedItem } from '../../domain/metrics';
 import { kr } from '../../domain/money';
@@ -14,6 +14,7 @@ import { Bar, Card, Chips, ConfirmButton, Empty, Field, Money, MoneyInput, Page,
 import { SaleSheet, DropSheet, CostSheet, openDoorzo } from '../Quick';
 import { findLinks, itemImage } from '../../domain/doorzolink';
 import { closeIdGaps } from '../../domain/productid';
+import { effectiveRate, matchPaid } from '../../domain/reconcile';
 import { ItemThumb } from '../components/ItemThumb';
 import { Attachments } from './Attachments';
 import { DropPlanCard } from './DropPlan';
@@ -271,6 +272,7 @@ function DropView({ id }: { id: string }) {
           </span>
         </button>
         <IdGapCard dropId={drop.id} />
+        <PaidCard dropId={drop.id} />
         <div className="desk-cols desk-xl">
         <div className="desk-col xl:order-2">
         <Card>
@@ -675,6 +677,93 @@ function IdGapCard({ dropId }: { dropId: string }) {
       >
         Numrera om utan glapp
       </button>
+    </Card>
+  );
+}
+
+/**
+ * Stäm av mot banken: skriv det som drogs från kontot för plaggen (utan frakt och tull, de skrivs i fälten nedan).
+ * Skillnaden (valuta, Doorzos avgifter) fördelas på plaggen efter inköpspris.
+ */
+function PaidCard({ dropId }: { dropId: string }) {
+  const ds = useData();
+  const items = useMemo(() => live(ds.items).filter((i) => i.dropId === dropId), [ds.items, dropId]);
+  const sum = items.reduce((s, i) => s + i.cost, 0);
+  const [open, setOpen] = useState(false);
+  const [paid, setPaid] = useState(0);
+  const [busy, setBusy] = useState(false);
+  if (!items.length) return null;
+  const diff = paid - sum;
+  const changes = paid > 0 ? matchPaid(items, paid) : null;
+  const yen = items.map((i) => Number((i.comment.match(/([\d\s\u00a0\u202f]+) yen/)?.[1] ?? '').replace(/\D/g, '')));
+  const rate = yen.every((y) => y > 0) ? effectiveRate(yen.reduce((a, b) => a + b, 0), paid) : null;
+  if (!open)
+    return (
+      <button type="button" className="card flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left" onClick={() => setOpen(true)}>
+        <span>
+          <span className="block text-[15px] font-semibold">Stäm av mot banken</span>
+          <span className="block text-[12px] text-muted">Plaggen: {kr(sum)}. Drogs det mer? Valuta och Doorzos avgift läggs på plaggen.</span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+      </button>
+    );
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="text-[15px] font-semibold">Stäm av mot banken</div>
+      <p className="m-0 text-[13px] text-muted">
+        Skriv det som drogs från kontot för plaggen (Doorzo-betalningen, utan frakt och tull hem, de skrivs i fälten nedan). Skillnaden fördelas på plaggen efter inköpspris, så att de dyra plaggen bär mer. Summan blir exakt det du betalade.
+      </p>
+      <Field label="Dragits från kontot">
+        <MoneyInput value={paid} onCommit={setPaid} />
+      </Field>
+      {paid > 0 && (
+        <div className="rounded-xl bg-surface-2 p-3 text-[13px]">
+          <div>
+            Plaggen nu: <b className="num">{kr(sum, { decimals: true })}</b> · Dragits: <b className="num">{kr(paid, { decimals: true })}</b>
+          </div>
+          <div className={cx('font-semibold', diff >= 0 ? 'text-me' : 'text-pos')}>
+            Skillnad: {diff >= 0 ? '+' : '−'}
+            {kr(Math.abs(diff), { decimals: true })} ({sum ? ((diff / sum) * 100).toFixed(1).replace('.', ',') : '0'} %) på {items.length} plagg
+          </div>
+          {rate && <div className="mt-1 text-muted">Verklig kurs med avgifter: {String(rate).replace('.', ',')} yen per krona (inställningen är {String(ds.settings.yenPerSek).replace('.', ',')}).</div>}
+          {changes && changes.length > 0 && (
+            <ul className="m-0 mt-2 flex list-none flex-col gap-0.5 p-0">
+              {changes.slice(0, 5).map((c) => (
+                <li key={c.itemId} className="flex justify-between gap-2">
+                  <span className="truncate">{items.find((i) => i.id === c.itemId)?.name}</span>
+                  <span className="num shrink-0">
+                    {kr(c.from, { decimals: true })} → {kr(c.to, { decimals: true })}
+                  </span>
+                </li>
+              ))}
+              {changes.length > 5 && <li className="text-muted">…och {changes.length - 5} till</li>}
+            </ul>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={busy || !changes || !changes.length}
+        onClick={async () => {
+          setBusy(true);
+          const ok = await matchDropToPaid(dropId, paid);
+          setBusy(false);
+          if (ok) {
+            toast(`Inköpet stämmer nu med banken: ${kr(paid)}`);
+            setOpen(false);
+            setPaid(0);
+          }
+        }}
+      >
+        Fördela på plaggen
+      </button>
+      {rate && Math.abs(rate - ds.settings.yenPerSek) >= 0.1 && (
+        <button type="button" className="text-left text-[13px] text-accent underline" onClick={() => void updateSettings({ yenPerSek: rate }, `Kursen ändrad till ${rate} yen/kr`)}>
+          Använd {String(rate).replace('.', ',')} yen/kr för nya Doorzo-inköp, så blir det rätt direkt nästa gång
+        </button>
+      )}
+      <p className="m-0 text-[12px] text-muted">Bokföringen räknas om automatiskt. Går att ångra. En redovisningskunnig bör granska hur avgifterna bokförs.</p>
     </Card>
   );
 }
