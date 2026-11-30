@@ -224,6 +224,10 @@ test('startsidan hälsar, visar streak och snabbknappen har sajterna', async ({ 
   await page.getByRole('link', { name: /Day streak/ }).click();
   await page.getByRole('button', { name: 'Öppna', exact: true }).click();
   await expect(page.getByText(/Öppnad: \+\d+ XP/)).toBeVisible();
+  // Kistan kan ge en ny nivå: stäng den rutan i så fall
+  const levelUp = page.getByRole('dialog', { name: 'Ny nivå' });
+  if (await levelUp.isVisible().catch(() => false)) await levelUp.click({ position: { x: 5, y: 5 } });
+  await expect(levelUp).toHaveCount(0);
   await page.getByRole('button', { name: /^Lägg ".+" i Att göra$/ }).first().click();
   await expect(page.getByText('Lagt i Att göra. Bocka av där när det är gjort.')).toBeVisible();
   await expect(page.getByText('Något gick fel')).toHaveCount(0);
