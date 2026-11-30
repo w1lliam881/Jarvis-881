@@ -53,9 +53,12 @@ export function ReceiptLayer() {
   const roi = r ? roiPct(r.price, r.landed) : null;
   return (
     <>
+      <div className="sr-only" role="status" aria-live="polite">
+        {r ? `Sålt: ${r.name} för ${kr(r.price)}, vinst före avgifter ${kr(profit)}` : ''}
+      </div>
       {r && (
         <div className="receipt-wrap no-print fixed inset-x-0 top-0 z-[95] flex justify-center px-4" onClick={() => setR(null)}>
-          <div className="receipt" role="status" aria-live="polite" aria-label={`Kvitto: ${r.name} sålt för ${kr(r.price)}, vinst ${kr(profit)}`}>
+          <div className="receipt" onClick={(e) => e.stopPropagation()}>
             <div className="receipt-head">
               <span className="receipt-logo">881</span>
               <span>Kvitto</span>
@@ -67,9 +70,12 @@ export function ReceiptLayer() {
             <Line label={`Såld${r.platform ? ` på ${r.platform}` : ''}`} value={kr(r.price)} />
             <Line label="Hemkostnad" value={`−${kr(r.landed)}`} />
             <div className="receipt-rule" />
-            <Line label="Vinst" value={kr(profit)} big />
+            <Line label="Vinst före avgifter" value={kr(profit)} big />
             {roi !== null && <Line label="Avkastning" value={`${roi > 0 ? '+' : ''}${roi} %`} />}
-            <div className="receipt-small mt-3 text-center">Tack för affären. Tryck för att stänga.</div>
+            <div className="receipt-small mt-3 text-center">Tack för affären.</div>
+            <button type="button" className="receipt-close" onClick={() => setR(null)} aria-label="Stäng kvittot">
+              Stäng
+            </button>
             <span className="receipt-hanko" aria-hidden>
               売
             </span>

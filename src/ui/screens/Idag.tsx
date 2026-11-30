@@ -136,7 +136,7 @@ function Overview({ ds, o }: { ds: Dataset; o: ReturnType<typeof overview> }) {
       <DoorzoBar />
       <PlaceTiles ds={ds} />
       <WeekPulse ds={ds} />
-      <DenimSchool />
+      {useMod() === 2 && <DenimSchool />}
       <div className="kpi-grid grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <a href="#/lager" className="card p-3 lg:p-4">
           <span className="block text-[12px] text-muted">Lagervärde</span>
@@ -304,6 +304,7 @@ function Tasks({ ds }: { ds: Dataset }) {
 const prioN = (t: Task) => (t.priority === 'hög' ? 3 : t.priority === 'medel' ? 2 : 1);
 
 function TaskRow({ t }: { t: Task }) {
+  const mod = useMod();
   const today = todayISO();
   const late = !t.done && t.date < today;
   return (
@@ -313,7 +314,7 @@ function TaskRow({ t }: { t: Task }) {
         role="checkbox"
         aria-checked={t.done}
         aria-label={t.done ? `Markera "${t.title}" som ej klar` : `Markera "${t.title}" som klar`}
-        onClick={() => void toggleTask(t.id).then((ok) => ok && !t.done && (showStamp(), toast('Bockad')))}
+        onClick={() => void toggleTask(t.id).then((ok) => ok && !t.done && (mod === 2 && showStamp(), toast('Bockad')))}
         className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-md border-[1.8px]', t.done ? 'border-accent bg-accent text-surface' : 'border-line bg-bg')}
       >
         {t.done && <span className="text-[13px] font-bold">✓</span>}
@@ -665,7 +666,8 @@ function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: Retur
   const pct = goalOre ? Math.round((o.soldRevenue / goalOre) * 100) : null;
   const m = monthName(o.month, false).toLowerCase().slice(0, 3);
   const lastMonth = useMemo(() => dailySales(ds, prevMonth(o.month)).reduce((a, b) => a + b, 0), [ds, o.month]);
-  const fade = fadeLevel(o.soldRevenue, goalOre || lastMonth);
+  const target = goalOre || lastMonth;
+  const fade = target > 0 ? fadeLevel(o.soldRevenue, target) : 0;
   return (
     <header className="top-band hero2 safe-top px-5 pb-5 lg:px-8 lg:pb-7" style={{ ['--fade' as string]: fade }}>
       <Whiskers />
@@ -694,14 +696,14 @@ function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: Retur
                 </>
               )}
             </p>
-            <div className="fade-meter mt-3" title="Jeansen bleks när du säljer. 100 % = månadsmålet, eller förra månadens försäljning om du inte har något mål.">
+            {target > 0 && <div className="fade-meter mt-3" title="Jeansen bleks när du säljer. 100 % = månadsmålet, eller förra månadens försäljning om du inte har något mål.">
               <span className="fade-label">
                 Fade {Math.round(fade * 100)} %<span className="text-on-forest-muted"> {goalOre ? 'av målet' : 'av förra månaden'}</span>
               </span>
               <span className="fade-track">
                 <i style={{ width: `${Math.round(fade * 100)}%` }} />
               </span>
-            </div>
+            </div>}
           </div>
           <div>
             <PaceChart daily={daily} days={days} goalOre={goalOre} />
@@ -834,8 +836,8 @@ function TokyoChip({ yenPerSek }: { yenPerSek: number }) {
   const time = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }).format(now);
   return (
     <div className="mt-2 flex flex-wrap gap-1.5 text-[12.5px]">
-      <span className="tokyo-chip" title="Klockan i Japan. Auktioner på Yahoo och Mercari räknar japansk tid.">
-        <span aria-hidden>東京</span> Tokyo {time}
+      <span className="tokyo-chip" title="Klockan i Japan. Auktioner på Yahoo slutar i japansk tid.">
+        <span aria-hidden lang="ja">東京</span> Tokyo {time}
       </span>
       {yenPerSek > 0 && (
         <span className="tokyo-chip" title="Ungefärlig kurs från Inställningar">
