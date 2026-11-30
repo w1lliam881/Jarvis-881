@@ -23,6 +23,9 @@ import { MorningBriefing } from './components/MorningBriefing';
 import { deviceUser } from './Boot';
 import { recordVisit } from '../data/actions';
 import { meKey } from './me';
+import { ModContext } from './mod';
+import { Palette } from './components/Palette';
+import { Dock, TopBar2 } from './components/Shell2';
 
 const TABS = [
   { id: 'idag', label: 'Idag', icon: Home },
@@ -36,6 +39,7 @@ export function App() {
   const { ds } = useStore();
   const route = useRoute();
   const [quick, setQuick] = useState<QuickKind | null>(null);
+  const [mod, setMod] = useState<1 | 2>(1);
 
   // Utseende (jarvis-mod-1/2). Förhandsvisning: localStorage jarvis-mod-preview = "1" eller "2".
   useEffect(() => {
@@ -51,8 +55,9 @@ export function App() {
     } catch {
       preview = null;
     }
-    const mod = preview === '1' || preview === '2' ? Number(preview) : activeMod(ds?.settings.design, todayISO());
-    if (mod === 2) document.documentElement.setAttribute('data-mod', '2');
+    const m = preview === '1' || preview === '2' ? (Number(preview) as 1 | 2) : activeMod(ds?.settings.design, todayISO());
+    setMod(m);
+    if (m === 2) document.documentElement.setAttribute('data-mod', '2');
     else document.documentElement.removeAttribute('data-mod');
   }, [ds?.settings.design]);
 
@@ -146,14 +151,17 @@ export function App() {
   }
 
   return (
+    <ModContext.Provider value={mod}>
     <div className="min-h-dvh">
-      <Sidebar route={route} />
+      {mod === 2 ? <TopBar2 route={route} /> : <Sidebar route={route} />}
       <main key={top} className="desk-main">
         {screen}
       </main>
       <SaveStatus />
       <Toasts />
       <QuickFab hidden={top === 'byn' && !!route.path[1]} onPick={setQuick} />
+      {mod === 2 && <Dock tab={tab} hideQuick={top === 'byn' && !!route.path[1]} />}
+      {mod === 1 && (
       <nav className="bottom-nav no-print safe-bottom fixed lg:hidden inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur" aria-label="Huvudmeny">
         <div className="mx-auto grid max-w-[720px] grid-cols-5 px-2 pt-2">
           {TABS.map((t) => {
@@ -170,10 +178,13 @@ export function App() {
           })}
         </div>
       </nav>
+      )}
       <QuickSheet kind={quick} setKind={setQuick} />
       <Intro />
       <MorningBriefing enabled={ready && (store().backend.intro?.seen ?? true)} />
+      <Palette onQuick={setQuick} />
     </div>
+    </ModContext.Provider>
   );
 }
 
@@ -195,7 +206,7 @@ function SaveStatus() {
   if (!show) return null;
   const err = status.state === 'error';
   return (
-    <div className="no-print pointer-events-none fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-3 right-[104px] z-50 flex justify-start lg:bottom-6 lg:left-[288px] lg:right-6" aria-live="polite">
+    <div className="save-status no-print pointer-events-none fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-3 right-[104px] z-50 flex justify-start lg:bottom-6 lg:left-[288px] lg:right-6" aria-live="polite">
       <div className={cx('pointer-events-auto fade-in flex max-w-[520px] items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] shadow-lg', err ? 'bg-hi-bg text-hi' : 'bg-forest text-on-forest')}>
         {!err && <span className={cx('h-2 w-2 shrink-0 rounded-full', status.state === 'saving' ? 'animate-pulse bg-sun' : 'bg-mint')} />}
         <span className="line-clamp-2">{status.state === 'saving' ? 'Sparar…' : err ? status.message : `Sparat · ${status.message ?? ''}`}</span>

@@ -386,3 +386,19 @@ test('introduktionen visas första gången och sedan inte igen', async ({ page }
   await expect(page.getByRole('heading', { name: 'Inställningar' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Introduktion till Jarvis' })).toHaveCount(0);
 });
+
+test('jarvis-mod-2: docka, sökruta som hittar plagg och tillbaka till mod-1', async ({ page }) => {
+  await importV14(page);
+  await page.goto('/?mod=2#/idag');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-mod', '2');
+  await expect(page.locator('nav.dock')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Sök plagg/ }).click();
+  await page.getByLabel('Sök', { exact: true }).fill('nudie');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/?mod=1#/idag');
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveAttribute('data-mod', '2');
+});

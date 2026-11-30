@@ -17,7 +17,7 @@ interface Link {
   sub?: { href: string; label: string }[];
 }
 
-const MAIN: Link[] = [
+export const MAIN: Link[] = [
   { href: '#/idag', label: 'Idag', icon: Home, key: '1', sub: [{ href: '#/idag', label: 'Översikt' }, { href: '#/idag?v=kalender', label: 'Kalender' }] },
   { href: '#/lager', label: 'Lager', icon: Package, key: '2', sub: [{ href: '#/lager', label: 'Plagg' }, { href: '#/lager/drops', label: 'Drops' }] },
   { href: '#/salj', label: 'Sälj', icon: ShoppingBag, key: '3' },
@@ -38,7 +38,7 @@ const MAIN: Link[] = [
   },
 ];
 
-const PLAN: Link[] = [
+export const PLAN: Link[] = [
   { href: '#/planering/kalkyl', label: 'Kalkyl', icon: Calculator },
   { href: '#/planering/framtid', label: 'Framtid och budget', icon: Wallet },
   { href: '#/planering/doorzo', label: 'Doorzo och bevakningar', icon: Languages },
@@ -46,7 +46,7 @@ const PLAN: Link[] = [
   { href: '#/planering/video', label: 'Videoidéer', icon: Clapperboard },
 ];
 
-const DATA: Link[] = [
+export const DATA: Link[] = [
   { href: '#/mer/backup', label: 'Säkerhetskopior', icon: Database },
   { href: '#/mer/import', label: 'Import', icon: Upload },
   { href: '#/mer/logg', label: 'Ändringslogg', icon: History },
