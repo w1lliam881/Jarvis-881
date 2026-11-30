@@ -4,10 +4,10 @@ import { Film, Link2, Plus } from 'lucide-react';
 import { baseRecord } from '../../domain/defaults';
 import { useMedia, videoFrames } from '../media';
 import { store } from '../../data/store';
-import { saveVideo } from '../../data/actions';
+import { deleteVideo, saveVideo } from '../../data/actions';
 import { useData } from '../../data/store';
 import { live } from '../../domain/metrics';
-import { FORMATS, HOOKS, LENGTHS, MARKETER_MIN, formatStats, marketerState, parseTikTokUrl } from '../../domain/tiktok';
+import { FORMATS, HOOKS, LENGTHS, MARKETER_MIN, duplicateClipIds, findDuplicateClip, formatStats, marketerState, parseTikTokUrl } from '../../domain/tiktok';
 import { VIDEO_TYPES, type VideoPost, type VideoType } from '../../domain/types';
 import { toast } from '../Boot';
 
@@ -102,6 +102,7 @@ export function MarketerStudio() {
     setF(v ? fromVideo(v) : empty());
     setEditId(v?.id ?? null);
     setFrames([]);
+    setConfirmDel(false);
   };
   const onUrl = async (raw: string) => {
     if (!f) return;
@@ -113,8 +114,25 @@ export function MarketerStudio() {
     setFetching(false);
     if (info) setF((x) => (x ? { ...x, url: parsed.url, title: x.title || info.title, thumb: info.thumb } : x));
   };
+  const dupOf = f?.url ? findDuplicateClip(vids, f.url, editId) : null;
+  const dupIds = useMemo(() => duplicateClipIds(vids), [vids]);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const remove = async () => {
+    if (!editId) return;
+    if (!confirmDel) return setConfirmDel(true);
+    if (await deleteVideo(editId)) {
+      toast('Klippet är borttaget');
+      setF(null);
+      setConfirmDel(false);
+    }
+  };
   const save = async () => {
     if (!f) return;
+    if (dupOf) {
+      toast('Det här klippet är redan loggat. Öppnar det i stället, så kan du ändra siffrorna där.');
+      open(dupOf);
+      return;
+    }
     const at = new Date(`${f.date}T${String(f.hour).padStart(2, '0')}:00:00`);
     const vid = editId ?? baseRecord().id;
     const ok = await saveVideo(
@@ -272,10 +290,20 @@ export function MarketerStudio() {
               ))}
             </div>
           </Q>
+          {dupOf && (
+            <p className="m-0 border-2 px-3 py-2 text-[13px]" style={{ borderColor: SUN, color: SUN }}>
+              Det här klippet är redan loggat ({dupOf.postedAt.slice(0, 10)}). Tryck Spara så öppnas det, så kan du ändra siffrorna i stället för att få en dubblett.
+            </p>
+          )}
           <div className="flex gap-2">
             <button type="button" onClick={() => void save()} className="flex min-h-[46px] flex-1 items-center justify-center border-2 text-[14px] font-semibold" style={{ background: MINT, color: INK, borderColor: INK }}>
-              {editId ? 'Spara ändringar' : 'Spara klippet'}
+              {dupOf ? 'Öppna det loggade klippet' : editId ? 'Spara ändringar' : 'Spara klippet'}
             </button>
+            {editId && (
+              <button type="button" onClick={() => void remove()} className="min-h-[46px] border-2 px-3 text-[14px] font-semibold" style={{ borderColor: '#F4A08F', color: '#F4A08F', background: confirmDel ? 'rgba(163,58,38,.35)' : 'transparent' }}>
+                {confirmDel ? 'Säker? Ta bort' : 'Ta bort'}
+              </button>
+            )}
             <button type="button" onClick={() => setF(null)} className="min-h-[46px] border-2 px-4 text-[14px] text-[#E9EEEA]" style={{ borderColor: LINE }}>
               Avbryt
             </button>
@@ -309,7 +337,10 @@ export function MarketerStudio() {
             <button key={v.id} type="button" onClick={() => open(v)} className="flex min-h-[56px] items-center gap-3 border-b px-3 py-2 text-left last:border-0 hover:bg-black/20" style={{ borderColor: LINE }}>
               {v.thumb ? <img src={v.thumb} alt="" className="h-10 w-8 shrink-0 object-cover" /> : <span className="h-10 w-8 shrink-0" style={{ background: 'rgba(255,255,255,.06)' }} />}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] text-[#E9EEEA]">{v.title || v.type}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="truncate text-[14px] text-[#E9EEEA]">{v.title || v.type}</span>
+                  {dupIds.has(v.id) && <span className="shrink-0 border px-1 text-[10px] font-semibold" style={{ borderColor: '#F4A08F', color: '#F4A08F' }}>DUBBLETT</span>}
+                </span>
                 <span className="block truncate text-[12px]" style={{ color: MUTED }}>
                   {v.postedAt.slice(0, 10)} · {(v.formats ?? []).slice(0, 3).join(', ') || 'inga kryss'}
                 </span>
@@ -317,6 +348,7 @@ export function MarketerStudio() {
               <span className="flex shrink-0 flex-col items-end text-right text-[12px]" style={{ color: v.views ? MINT : SUN }}>
                 {v.views ? `${v.views.toLocaleString('sv-SE')} visn.` : 'Fyll i siffror'}
                 <FrameCount id={v.id} />
+                <span style={{ color: MUTED }}>Ändra ›</span>
               </span>
             </button>
           ))}

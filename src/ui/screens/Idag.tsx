@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy, Flame, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { DoorzoBar } from '../components/DoorzoBar';
 import { SiteLinks } from '../components/SiteLinks';
@@ -21,8 +21,10 @@ import { toast } from '../Boot';
 import { meKey, meName } from '../me';
 import { useAgentRuns } from './Byn';
 import { AgentSprite } from '../../game/village';
-import { agentById, agoText } from '../../domain/agents';
+import { agentById, agentsIdleHours, agoText } from '../../domain/agents';
 import { clipsMissingStats } from '../../domain/clips';
+import { useMod } from '../mod';
+import { cumulative } from '../../domain/pace';
 
 export function Idag({ route }: { route: Route }) {
   const ds = useData();
@@ -32,6 +34,15 @@ export function Idag({ route }: { route: Route }) {
   const o = useMemo(() => overview(ds, today), [ds, today]);
   const goal = live(ds.goals).find((g) => g.kind === 'monthRevenue');
   const daily = useMemo(() => dailySales(ds, o.month).slice(0, +today.slice(8, 10)), [ds, o.month, today]);
+  const mod = useMod();
+
+  if (mod === 2)
+    return (
+      <>
+        <Hero2 ds={ds} o={o} daily={daily} goalName={goal?.name} goalKr={goal?.target} view={view} />
+        <Page>{view === 'kalender' ? <Calendar ds={ds} /> : <Overview ds={ds} o={o} />}</Page>
+      </>
+    );
 
   return (
     <>
@@ -118,7 +129,8 @@ function Overview({ ds, o }: { ds: Dataset; o: ReturnType<typeof overview> }) {
         <SiteLinks size={34} />
       </div>
       <DoorzoBar />
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+      <PlaceTiles ds={ds} />
+      <div className="kpi-grid grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <a href="#/lager" className="card p-3 lg:p-4">
           <span className="block text-[12px] text-muted">Lagervärde</span>
           <span className="num mt-0.5 block text-[18px] font-medium">{kr(o.stockValue)}</span>
@@ -529,6 +541,16 @@ function Calendar({ ds }: { ds: Dataset }) {
 function AgentNote() {
   const { runs } = useAgentRuns();
   if (!runs?.length) return null;
+  const idle = agentsIdleHours(runs);
+  if (idle)
+    return (
+      <a href="#/byn" className="card flex gap-3 border-l-4 border-l-neg p-3.5">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-semibold text-neg">Agenterna har inte jobbat på {idle} timmar</span>
+          <span className="mt-0.5 block text-[14px] leading-snug">Inga körningar har sparats sedan {agoText(runs[0].at)}. Be Claude felsöka (oftast har nyckeln till databasen gått ut).</span>
+        </span>
+      </a>
+    );
   const fresh = (iso: string) => Date.now() - new Date(iso).getTime() < 36 * 3600000;
   const r = runs.find((x) => x.agent === 'reminder' && fresh(x.at)) ?? runs.find((x) => fresh(x.at));
   if (!r) return null;
@@ -582,5 +604,170 @@ function StreakChip({ ds }: { ds: Dataset }) {
       <Flame size={15} className={streak ? 'text-[#FF9A3C]' : 'text-on-forest-muted'} aria-hidden />
       <span className="tabnum">{streak}</span>
     </a>
+  );
+}
+
+/** Två rutor: Agentbyn och Spelet (finns också under Mer). */
+function PlaceTiles({ ds }: { ds: Dataset }) {
+  const { runs } = useAgentRuns();
+  const today = todayISO();
+  const xp = ds.settings.gameEnabled ? xpInfo(ds, today, meKey()) : null;
+  const last = runs?.[0];
+  const lastDef = last ? agentById(last.agent) : null;
+  const pct = xp ? Math.round(((xp.xp - xp.levelFloor) / Math.max(1, xp.levelCeil - xp.levelFloor)) * 100) : 0;
+  return (
+    <div className="grid grid-cols-2 gap-2.5 lg:gap-4">
+      <a href="#/byn" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden border-forest bg-forest p-3 text-on-forest" aria-label="Öppna Agentbyn">
+        <span className="flex items-center justify-between">
+          <span className="text-[15px] font-semibold">Agentbyn</span>
+          {lastDef && (
+            <span className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: lastDef.wall }}>
+              <AgentSprite def={lastDef} size={28} />
+            </span>
+          )}
+        </span>
+        <span className="text-[12px] leading-snug text-on-forest-muted">{last ? `${lastDef?.name ?? 'Agent'} ${agoText(last.at)}` : 'Dina agenter och deras chatt'}</span>
+      </a>
+      <a href="#/spelet" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden p-3" aria-label="Öppna Spelet">
+        <span className="flex items-center justify-between">
+          <span className="text-[15px] font-semibold">Spelet</span>
+          {xp && <span className="rounded-full bg-me-bg px-2 py-0.5 text-[12px] font-semibold text-me">Lv {xp.level}</span>}
+        </span>
+        {xp ? (
+          <span>
+            <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <i className="block h-full rounded-full bg-sun" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="mt-1 block text-[12px] text-muted">
+              {xp.streak} {xp.streak === 1 ? 'dag' : 'dagar'} i rad · {xp.levelCeil - xp.xp} XP till nästa
+            </span>
+          </span>
+        ) : (
+          <span className="text-[12px] text-muted">Starta spelet under Mer</span>
+        )}
+      </a>
+    </div>
+  );
+}
+
+/** jarvis-mod-2: stor siffra direkt på sidan, kurva för månaden mot målet, och vilka som är inne. */
+function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: ReturnType<typeof overview>; daily: number[]; goalName?: string; goalKr?: number; view: string }) {
+  const today = todayISO();
+  const days = daysInMonth(o.month);
+  const goalOre = goalKr ? goalKr * 100 : 0;
+  const pct = goalOre ? Math.round((o.soldRevenue / goalOre) * 100) : null;
+  return (
+    <header className="hero2 pb-2 pt-3">
+      <div className="mx-auto max-w-[1120px] px-5 lg:px-8">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[13px] text-muted">{longDate(today)}</div>
+            <h1 className="hero2-hello m-0 truncate">{meName() ? `Hej ${meName()}` : 'Hej'}</h1>
+          </div>
+          <div className="capsule2 flex shrink-0 items-center gap-1.5 rounded-full bg-forest p-1 pl-1.5 text-on-forest">
+            {ds.settings.gameEnabled && <StreakChip ds={ds} />}
+            <Presence />
+          </div>
+        </div>
+        <div className="lg:grid lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:items-end lg:gap-12">
+        <div>
+        <div className="mt-5 text-[14px] text-muted">Sålt i {monthName(o.month, false)}</div>
+        <CountUp ore={o.soldRevenue} className="hero2-num" />
+        <p className="m-0 mt-1 text-[14px] text-muted">
+          {o.soldCount} {o.soldCount === 1 ? 'plagg' : 'plagg'} sålda, <b className="font-semibold text-pos">{kr(o.soldProfit)}</b> i vinst
+          {pct !== null && (
+            <>
+              {' '}och <b className="font-semibold text-text">{pct} %</b> av {goalName?.toLowerCase() || 'målet'}
+            </>
+          )}
+        </p>
+        </div>
+        <div>
+        <PaceChart daily={daily} days={days} goalOre={goalOre} />
+        <div className="mt-1.5 flex justify-between text-[11.5px] text-muted">
+          <span>1 {monthName(o.month, false).toLowerCase().slice(0, 3)}</span>
+          {goalOre > 0 && <span className="text-sun">Streckad linje: takt mot målet</span>}
+          <span>
+            {days} {monthName(o.month, false).toLowerCase().slice(0, 3)}
+          </span>
+        </div>
+        </div>
+        </div>
+        {!goalOre && (
+          <a href="#/planering/framtid" className="text-[13px] font-medium text-accent underline">
+            Sätt ett månadsmål
+          </a>
+        )}
+        <div className="mt-4 max-w-[360px]">
+          <Segmented
+            value={view}
+            onChange={(v) => go(v === 'kalender' ? '#/idag?v=kalender' : '#/idag')}
+            options={[
+              { value: 'oversikt', label: 'Översikt' },
+              { value: 'kalender', label: 'Kalender' },
+            ]}
+          />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Räknar upp från 0 när sidan öppnas (en gång). Hoppar över animationen om telefonen vill ha mindre rörelse. */
+function CountUp({ ore, className }: { ore: number; className?: string }) {
+  const [v, setV] = useState(ore);
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setV(ore);
+      return;
+    }
+    done.current = true;
+    const t0 = performance.now();
+    const dur = 1100;
+    let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 4);
+      setV(Math.round((ore * e) / 100) * 100);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [ore]);
+  return (
+    <div className={className} aria-label={kr(ore)}>
+      <span aria-hidden>{kr(v)}</span>
+    </div>
+  );
+}
+
+/** Kurva: hur mycket som sålts hittills i månaden, mot en rak linje till målet. */
+function PaceChart({ daily, days, goalOre }: { daily: number[]; days: number; goalOre: number }) {
+  const W = 340;
+  const H = 96;
+  const cum = cumulative(daily);
+  const top = Math.max(1, goalOre, cum[cum.length - 1] ?? 0) * 1.08;
+  const x = (d: number) => (d / days) * W;
+  const y = (v: number) => H - (v / top) * H;
+  const pts = [[0, H], ...cum.map((v, i) => [x(i + 1), y(v)])];
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return (
+    <svg className="pace2 mt-4 lg:mt-0 block h-[96px] w-full overflow-visible" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={goalOre ? 'Försäljningen hittills i månaden jämfört med takten mot målet' : 'Försäljningen hittills i månaden'}>
+      <defs>
+        <linearGradient id="pace2-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.28" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[0.25, 0.5, 0.75].map((f) => (
+        <line key={f} x1={W * f} x2={W * f} y1={0} y2={H} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      ))}
+      <line x1={0} x2={W} y1={H} y2={H} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      {goalOre > 0 && <line x1={0} y1={H} x2={W} y2={y(goalOre)} stroke="var(--sun)" strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+      <path d={`${line} L${last[0].toFixed(1)},${H} Z`} fill="url(#pace2-fill)" />
+      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }

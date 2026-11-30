@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowLeft, Clock, Music, RefreshCw, Terminal, VolumeX } from 'lucide-react';
 import { store } from '../../data/store';
-import { AGENTS, agentById, agoText, inlineParts, latestByAgent, mood, nextRun, parseMarkdown, stockholmParts, whenText, type AgentDef, type AgentId, type AgentRun } from '../../domain/agents';
+import { AGENTS, agentById, agentsIdleHours, agoText, inlineParts, latestByAgent, mood, nextRun, parseMarkdown, stockholmParts, whenText, type AgentDef, type AgentId, type AgentRun } from '../../domain/agents';
 import { AgentSprite, BOARD, DOORS, House, Interior, Scenery, Snowfall, SPOTS, VH, VW, nodeAt, route as streetRoute, type Pt } from '../../game/village';
 import { snowLevel, villageTheme, type VillageTheme } from '../../domain/season';
 import { startXmasMusic, stopXmasMusic } from '../../game/music';
@@ -198,6 +198,11 @@ function Village({ data, theme, music }: { data: Data; theme: ReturnType<typeof 
             <p className="m-0 mt-1 max-w-[560px] text-[14px]" style={{ color: MUTED }}>
               {AGENTS.length} hus, {AGENTS.length} jobb. Tryck på ett hus för att gå in, se vad agenten har gjort och chatta i telefonen.
             </p>
+            {runs && agentsIdleHours(runs) && (
+              <p className="m-0 mt-2 max-w-[560px] border-2 px-3 py-2 text-[13px]" style={{ borderColor: '#F4A08F', color: '#FFD6DC', background: 'rgba(163,58,38,.25)' }}>
+                Agenterna har inte sparat något på {agentsIdleHours(runs)} timmar. Be Claude felsöka (oftast har nyckeln till databasen gått ut).
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {theme.xmas && (

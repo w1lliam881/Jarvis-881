@@ -72,3 +72,33 @@ describe('bevakningar', () => {
     expect(auto.maxSource).toBe('krav');
   });
 });
+
+import { buildSearch as bs } from '../../src/domain/doorzo';
+import { findModels, modelsOf } from '../../src/domain/denimModels';
+describe('Doorzo-sökning: modeller och okända ord', () => {
+  it('modellnamnet räcker: grim tim → Nudie Jeans, med katakana och engelska versaler', () => {
+    const r = bs('grim tim w32');
+    expect(r.understood[0]).toBe('Nudie Jeans');
+    const direct = r.groups[0].terms.map((t) => t.ja);
+    expect(direct).toContain('ヌーディージーンズ グリムティム ジーンズ');
+    expect(direct).toContain('nudie GRIM TIM');
+  });
+  it('Nudie har både nya och äldre modeller, och bara märket visar alla modeller', () => {
+    const names = modelsOf('Nudie Jeans').map((m) => m.name);
+    for (const n of ['Thin Finn', 'Grim Tim', 'Rad Rufus', 'Average Joe', 'Slim Jim', 'Tube Tom', 'Long John']) expect(names).toContain(n);
+    expect(bs('nudie').groups.some((g) => g.title === 'Alla Nudie Jeans-modeller')).toBe(true);
+    expect(bs('nudie tröja').groups.some((g) => g.title === 'Alla Nudie Jeans-modeller')).toBe(false);
+  });
+  it('steady eddie ii ger en modell, inte två', () => {
+    expect(findModels('steady eddie ii').map((m) => m.name)).toEqual(['Steady Eddie II']);
+  });
+  it('okända ord visas och söks som de är', () => {
+    const r = bs('carhartt detroit jacka');
+    expect(r.unknown).toEqual(['detroit']);
+    expect(r.groups.some((g) => g.terms.some((t) => t.ja.includes('detroit')))).toBe(true);
+  });
+  it('fler ord: färger, material och plagg', () => {
+    expect(bs('levis jeansshorts beige').understood).toEqual(expect.arrayContaining(['jeansshorts', 'beige']));
+    expect(bs('lee manchesterbyxor').unknown).toEqual([]);
+  });
+});

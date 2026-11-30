@@ -1,3 +1,4 @@
+import { findModels, modelsOf } from './denimModels';
 // Doorzo-sökningar utan AI: en ordlista svenska -> japanska med färdiga kombinationer.
 // Varje japansk sökterm har en svensk förklaring bredvid.
 
@@ -112,6 +113,53 @@ export const WORDS: Word[] = [
   { kind: 'färg', keys: ['brun', 'bruna', 'brown'], terms: [{ ja: 'ブラウン', sv: 'Brun' }] },
   { kind: 'skick', keys: ['fint skick', 'bra skick', 'fin', 'snygg'], terms: [{ ja: '美品', sv: 'Fint skick' }, { ja: '極美品', sv: 'Mycket fint skick' }] },
   { kind: 'skick', keys: ['ny', 'oanvänd', 'nya', 'deadstock'], terms: [{ ja: '新品', sv: 'Ny' }, { ja: '未使用', sv: 'Oanvänd' }, { ja: 'タグ付き', sv: 'Med prislapp kvar' }, { ja: 'デッドストック', sv: 'Deadstock (aldrig såld)' }] },
+  { kind: 'plagg', keys: ['jeansshorts', 'denimshorts'], terms: [{ ja: 'デニムショーツ', sv: 'Jeansshorts' }, { ja: 'デニムハーフパンツ', sv: 'Jeansshorts (knälånga)' }] },
+  { kind: 'plagg', keys: ['jeansskjorta', 'denimskjorta'], terms: [{ ja: 'デニムシャツ', sv: 'Jeansskjorta' }, { ja: 'ダンガリーシャツ', sv: 'Chambrayskjorta' }] },
+  { kind: 'plagg', keys: ['kavaj', 'blazer'], terms: [{ ja: 'テーラードジャケット', sv: 'Kavaj' }, { ja: 'ブレザー', sv: 'Blazer' }] },
+  { kind: 'plagg', keys: ['kostym', 'suit'], terms: [{ ja: 'スーツ', sv: 'Kostym' }, { ja: 'セットアップ', sv: 'Matchande set (setup)' }] },
+  { kind: 'plagg', keys: ['piké', 'pike', 'polo', 'pikétröja'], terms: [{ ja: 'ポロシャツ', sv: 'Pikétröja' }] },
+  { kind: 'plagg', keys: ['rugby', 'rugbytröja'], terms: [{ ja: 'ラガーシャツ', sv: 'Rugbytröja' }] },
+  { kind: 'plagg', keys: ['fleece', 'fleecetröja'], terms: [{ ja: 'フリース', sv: 'Fleece' }] },
+  { kind: 'plagg', keys: ['vindjacka', 'anorak', 'regnjacka'], terms: [{ ja: 'マウンテンパーカー', sv: 'Vindjacka (mountain parka)' }, { ja: 'アノラック', sv: 'Anorak' }] },
+  { kind: 'plagg', keys: ['bomberjacka', 'bomber', 'flygarjacka'], terms: [{ ja: 'MA-1', sv: 'Bomberjacka (MA-1)' }, { ja: 'フライトジャケット', sv: 'Flygarjacka' }] },
+  { kind: 'plagg', keys: ['skinnjacka', 'läderjacka', 'mc-jacka'], terms: [{ ja: 'レザージャケット', sv: 'Skinnjacka' }, { ja: 'ライダースジャケット', sv: 'MC-jacka (riders)' }] },
+  { kind: 'plagg', keys: ['arbetsjacka', 'workwear', 'chore'], terms: [{ ja: 'カバーオール', sv: 'Arbetsjacka (coverall)' }, { ja: 'ワークジャケット', sv: 'Arbetsjacka' }] },
+  { kind: 'plagg', keys: ['cargobyxor', 'cargo'], terms: [{ ja: 'カーゴパンツ', sv: 'Cargobyxor' }] },
+  { kind: 'plagg', keys: ['manchesterbyxor', 'manchester', 'corduroy'], terms: [{ ja: 'コーデュロイパンツ', sv: 'Manchesterbyxor' }, { ja: 'コーデュロイ', sv: 'Manchester' }] },
+  { kind: 'plagg', keys: ['mössa', 'beanie'], terms: [{ ja: 'ニット帽', sv: 'Mössa' }, { ja: 'ビーニー', sv: 'Beanie' }] },
+  { kind: 'plagg', keys: ['keps', 'cap'], terms: [{ ja: 'キャップ', sv: 'Keps' }] },
+  { kind: 'plagg', keys: ['väska', 'bag', 'tygpåse'], terms: [{ ja: 'バッグ', sv: 'Väska' }, { ja: 'トートバッグ', sv: 'Tygväska (tote)' }] },
+  { kind: 'plagg', keys: ['bälte', 'skärp'], terms: [{ ja: 'ベルト', sv: 'Bälte' }] },
+  { kind: 'plagg', keys: ['halsduk', 'sjal'], terms: [{ ja: 'マフラー', sv: 'Halsduk' }, { ja: 'ストール', sv: 'Sjal' }] },
+  { kind: 'detalj', keys: ['dragkedja', 'blixtlås', 'zip fly'], terms: [{ ja: 'ジップフライ', sv: 'Gylf med dragkedja' }] },
+  { kind: 'detalj', keys: ['knappgylf', 'knappar', 'button fly'], terms: [{ ja: 'ボタンフライ', sv: 'Knappgylf' }] },
+  { kind: 'detalj', keys: ['stonewash', 'stentvättad'], terms: [{ ja: 'ストーンウォッシュ', sv: 'Stentvättad' }] },
+  { kind: 'detalj', keys: ['acid wash', 'acidwash', 'blekt', 'bleach'], terms: [{ ja: 'ケミカルウォッシュ', sv: 'Acid wash (kemtvättad)' }, { ja: 'ブリーチ', sv: 'Blekt' }] },
+  { kind: 'detalj', keys: ['ljus', 'ljusa', 'ljusblå', 'light'], terms: [{ ja: 'ライトブルー', sv: 'Ljusblå' }, { ja: '淡色', sv: 'Ljus färg' }] },
+  { kind: 'detalj', keys: ['mörk', 'mörka', 'mörkblå', 'dark'], terms: [{ ja: '濃紺', sv: 'Mörkblå (djup indigo)' }, { ja: 'ダークブルー', sv: 'Mörkblå' }] },
+  { kind: 'detalj', keys: ['stretch', 'stretchig'], terms: [{ ja: 'ストレッチ', sv: 'Stretch' }] },
+  { kind: 'detalj', keys: ['ekologisk', 'organic', 'eko'], terms: [{ ja: 'オーガニック', sv: 'Ekologisk bomull' }] },
+  { kind: 'detalj', keys: ['bomull', 'cotton'], terms: [{ ja: 'コットン', sv: 'Bomull' }, { ja: '綿', sv: 'Bomull (kanji)' }] },
+  { kind: 'detalj', keys: ['linne', 'linen'], terms: [{ ja: 'リネン', sv: 'Linne' }] },
+  { kind: 'detalj', keys: ['mocka', 'suede'], terms: [{ ja: 'スエード', sv: 'Mocka' }] },
+  { kind: 'detalj', keys: ['nylon'], terms: [{ ja: 'ナイロン', sv: 'Nylon' }] },
+  { kind: 'detalj', keys: ['rutig', 'rutiga', 'check', 'tartan'], terms: [{ ja: 'チェック', sv: 'Rutig' }] },
+  { kind: 'detalj', keys: ['randig', 'randiga', 'stripe'], terms: [{ ja: 'ストライプ', sv: 'Randig' }, { ja: 'ボーダー', sv: 'Tvärrandig' }] },
+  { kind: 'detalj', keys: ['tryck', 'print', 'logga', 'logo'], terms: [{ ja: 'プリント', sv: 'Tryck' }, { ja: 'ロゴ', sv: 'Logga' }] },
+  { kind: 'detalj', keys: ['broderi', 'broderad'], terms: [{ ja: '刺繍', sv: 'Broderi' }] },
+  { kind: 'detalj', keys: ['oversize', 'oversized', 'stor'], terms: [{ ja: 'オーバーサイズ', sv: 'Oversize' }, { ja: 'ビッグシルエット', sv: 'Stor siluett' }] },
+  { kind: 'detalj', keys: ['hög midja', 'högmidjad', 'high waist'], terms: [{ ja: 'ハイウエスト', sv: 'Hög midja' }] },
+  { kind: 'detalj', keys: ['låg midja', 'lågmidjad', 'low rise'], terms: [{ ja: 'ローライズ', sv: 'Låg midja' }] },
+  { kind: 'detalj', keys: ['herr', 'herrar', 'man'], terms: [{ ja: 'メンズ', sv: 'Herr' }] },
+  { kind: 'detalj', keys: ['dam', 'damer', 'kvinna'], terms: [{ ja: 'レディース', sv: 'Dam' }] },
+  { kind: 'detalj', keys: ['00-tal', '00s', '2000-tal', 'y2k'], terms: [{ ja: '00年代', sv: '2000-talet' }, { ja: 'Y2K', sv: 'Y2K-stil' }] },
+  { kind: 'färg', keys: ['röd', 'röda', 'red'], terms: [{ ja: 'レッド', sv: 'Röd' }, { ja: '赤', sv: 'Röd (kanji)' }] },
+  { kind: 'färg', keys: ['beige', 'sand', 'khaki'], terms: [{ ja: 'ベージュ', sv: 'Beige' }, { ja: 'カーキ', sv: 'Khaki' }] },
+  { kind: 'färg', keys: ['marinblå', 'navy', 'marin'], terms: [{ ja: 'ネイビー', sv: 'Marinblå' }, { ja: '紺', sv: 'Marinblå (kanji)' }] },
+  { kind: 'färg', keys: ['gul', 'gula', 'yellow'], terms: [{ ja: 'イエロー', sv: 'Gul' }] },
+  { kind: 'färg', keys: ['rosa', 'pink'], terms: [{ ja: 'ピンク', sv: 'Rosa' }] },
+  { kind: 'färg', keys: ['lila', 'purple'], terms: [{ ja: 'パープル', sv: 'Lila' }] },
+  { kind: 'färg', keys: ['orange'], terms: [{ ja: 'オレンジ', sv: 'Orange' }] },
   { kind: 'skick', keys: ['billig', 'billigt', 'defekt', 'skadad'], terms: [{ ja: '訳あり', sv: 'Med defekt (billigare)' }, { ja: 'ジャンク', sv: 'Trasig/för lagning (junk)' }] },
 ];
 
@@ -154,7 +202,7 @@ export interface SearchGroup {
 }
 
 /** Bygg söktermer i grupper från en svensk beskrivning, t.ex. "Levi's 501 vintage W32 svarta". */
-export function buildSearch(input: string): { groups: SearchGroup[]; understood: string[] } {
+export function buildSearch(input: string): { groups: SearchGroup[]; understood: string[]; unknown: string[] } {
   const q = norm(input);
   const understood: string[] = [];
   const brands = BRANDS.filter((b) => b.keys.some((k) => new RegExp(`(^|[^a-z])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`).test(q)));
@@ -163,12 +211,26 @@ export function buildSearch(input: string): { groups: SearchGroup[]; understood:
   const words = WORDS.filter((w) =>
     w.keys.some((k) => new RegExp(`(^|[^a-zåäö])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-zåäö]|$)`).test(q) || (k.length >= 4 && !k.includes(' ') && tokens.some((t) => t.startsWith(k) && t.length - k.length <= 3))),
   );
-  const models = q.match(/\b(5\d{2}(?:xx)?|66|zxx)\b/gi) ?? [];
+  // Modeller ur katalogen (t.ex. "grim tim" → Nudie Jeans). Saknas märket i texten tas det från modellen.
+  const catModels = findModels(q, brands[0]?.name);
+  if (!brands.length && catModels.length) {
+    const b = BRANDS.find((x) => x.name === catModels[0].brand);
+    if (b) brands.push(b);
+  }
+  const catNames = new Set(catModels.flatMap((m) => m.keys));
+  const models = (q.match(/\b(5\d{2}(?:xx)?|66|zxx)\b/gi) ?? []).filter((m) => !catNames.has(m.toLowerCase()) && !catModels.length);
   brands.forEach((b) => understood.push(b.name));
+  catModels.forEach((m) => understood.push(`${m.brand} ${m.name} (${m.fit.toLowerCase()})`));
   words.forEach((w) => understood.push(w.keys[0]));
   models.forEach((m) => understood.push(`modell ${m}`));
   const size = sizes(q);
   size.forEach((s) => understood.push(s.sv));
+  // Ord som inget känner igen (märke, modell, ordlista, storlek, siffror eller småord)
+  const known = [...brands.flatMap((b) => b.keys), ...catModels.flatMap((m) => m.keys), ...words.flatMap((w) => w.keys)].join(' ');
+  const SMALL = new Set(['och', 'i', 'med', 'en', 'ett', 'som', 'till', 'för', 'på', 'utan', 'helst', 'gärna', 'storlek', 'str', 'eller', 'the', 'and', 'jag', 'vill', 'ha', 'letar', 'efter', 'söker']);
+  const unknown = tokens.filter(
+    (t) => t.length > 1 && !SMALL.has(t) && !/^\d+$/.test(t) && !/^(w|l)\d{2}$/.test(t) && !/^(xxs|xs|s|m|l|xl|xxl)$/.test(t) && !known.includes(t) && !words.some((w) => w.keys.some((k) => k.length >= 4 && t.startsWith(k))),
+  );
 
   const item = words.filter((w) => w.kind === 'plagg');
   const det = words.filter((w) => w.kind === 'detalj' || w.kind === 'färg');
@@ -182,7 +244,12 @@ export function buildSearch(input: string): { groups: SearchGroup[]; understood:
   const groups: SearchGroup[] = [];
   // 1. Direkt översättning
   const direct: Term[] = [];
-  if (brandJa || itemJa)
+  for (const m of catModels) {
+    direct.push({ ja: join(brandJa?.ja, m.ja[0], itemJa?.ja), sv: svJoin(brandJa?.sv, `${m.name} (${m.fit})`, itemJa?.sv), tip: 'Börja här' });
+    for (const alt of m.ja.slice(1)) direct.push({ ja: join(b0?.keys[0], alt), sv: svJoin(b0?.name, `${m.name}, som säljare ofta skriver det`) });
+    direct.push({ ja: m.ja[0], sv: `${m.name} (bara modellnamnet)` });
+  }
+  if ((brandJa || itemJa) && !catModels.length)
     direct.push({ ja: join(brandJa?.ja, ...models, itemJa?.ja), sv: svJoin(brandJa?.sv, ...models.map((m) => `modell ${m}`), itemJa?.sv), tip: 'Börja här' });
   for (const b of brands) for (const t of b.ja.slice(1)) direct.push({ ja: join(t.ja, ...models, itemJa?.ja), sv: svJoin(t.sv, ...models.map((m) => `modell ${m}`), itemJa?.sv) });
   for (const it of item) for (const t of it.terms.slice(1, 3)) direct.push({ ja: join(brandJa?.ja, t.ja), sv: svJoin(brandJa?.sv, t.sv) });
@@ -191,9 +258,24 @@ export function buildSearch(input: string): { groups: SearchGroup[]; understood:
   // 2. Detaljerade sökningar
   const detailed: Term[] = [];
   for (const d of det) for (const t of d.terms.slice(0, 2)) detailed.push({ ja: join(brandJa?.ja, itemJa?.ja, t.ja), sv: svJoin(brandJa?.sv, itemJa?.sv, t.sv) });
-  if (b0?.jeansWords && (!item.length || item[0].keys.includes('jeans')))
+  const hasCatalog = !!b0 && modelsOf(b0.name).length > 0;
+  if (b0?.jeansWords && !hasCatalog && (!item.length || item[0].keys.includes('jeans')))
     for (const t of b0.jeansWords.slice(0, 4)) detailed.push({ ja: join(brandJa?.ja, t.ja), sv: svJoin(brandJa?.sv, t.sv), tip: t.tip });
   if (detailed.length) groups.push({ title: 'Mer detaljerade sökningar', terms: dedupe(detailed) });
+
+  // Alla modeller för märket (när ingen modell angetts): välj den passform du letar efter
+  if (b0 && hasCatalog && !catModels.length && (!item.length || item[0].keys.includes('jeans'))) {
+    const all = modelsOf(b0.name).map((m) => ({ ja: join(brandJa?.ja, m.ja[0]), sv: `${m.name}: ${m.fit}${m.old ? ' (äldre modell)' : ''}` }));
+    groups.push({ title: `Alla ${b0.name}-modeller`, terms: dedupe(all) });
+  }
+
+  // Ord som inte finns i ordlistan söks som de är (engelska ord fungerar ofta på Mercari)
+  if (unknown.length) {
+    groups.push({
+      title: 'Ord som söks som de är',
+      terms: [{ ja: join(brandJa?.ja, itemJa?.ja, unknown.join(' ')), sv: `${svJoin(brandJa?.sv, itemJa?.sv)}${brandJa || itemJa ? ' + ' : ''}"${unknown.join(' ')}" (inte översatt)`, tip: 'Jag kunde inte översätta dessa ord' }],
+    });
+  }
 
   // 3. Alternativa stavningar
   const alt: Term[] = [];
@@ -212,7 +294,7 @@ export function buildSearch(input: string): { groups: SearchGroup[]; understood:
     const smart = SMART.slice(0, 6).map((s) => ({ ja: join(brandJa?.ja, itemJa?.ja, s.ja), sv: svJoin(brandJa?.sv, itemJa?.sv, s.sv), tip: s.tip }));
     groups.push({ title: 'Smarta tillägg som hittar unika plagg', terms: dedupe(smart) });
   }
-  return { groups, understood };
+  return { groups, understood, unknown };
 }
 
 function dedupe(ts: Term[]): Term[] {

@@ -415,6 +415,11 @@ function Doorzo() {
       <Watches query={run || q} />
       </div>
       {res && res.understood.length > 0 && <p className="m-0 px-1 text-[13px] text-muted">Förstod: {res.understood.join(', ')}</p>}
+      {res && res.unknown.length > 0 && (
+        <p className="m-0 px-1 text-[13px] text-me">
+          Kunde inte översätta: {res.unknown.join(', ')}. Orden söks som de är (engelska ord och modellnamn fungerar ofta på Mercari). Säg till i chatten om ett ord ska läggas in i ordlistan.
+        </p>
+      )}
       {res && !res.groups.length && <Empty title="Inga söktermer" text="Prova ett märke eller ett plaggord, t.ex. jeans, jacka eller tröja." />}
       <div className="desk-grid2">
       {res?.groups.map((g) => (

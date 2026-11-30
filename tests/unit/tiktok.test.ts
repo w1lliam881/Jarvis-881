@@ -33,3 +33,20 @@ describe('tiktok', () => {
     expect(s.at(-1)!.format).toBe('Flatlay uppifrån');
   });
 });
+
+import { duplicateClipIds, findDuplicateClip } from '../../src/domain/tiktok';
+describe('dubbletter bland loggade klipp', () => {
+  const vids = [
+    { id: 'a', url: 'https://www.tiktok.com/@w1lliam881/video/123?lang=sv', postedAt: '2026-11-20', createdAt: '2026-11-20T10:00:00Z' },
+    { id: 'b', url: 'https://m.tiktok.com/@w1lliam881/video/123', postedAt: '2026-11-20', createdAt: '2026-11-21T10:00:00Z' },
+    { id: 'c', url: 'https://www.tiktok.com/@w1lliam881/video/456', postedAt: '2026-11-22', createdAt: '2026-11-22T10:00:00Z' },
+    { id: 'd', postedAt: '2026-11-23' },
+  ];
+  it('samma TikTok-id är samma klipp, det senare loggade är dubbletten', () => {
+    expect([...duplicateClipIds(vids)]).toEqual(['b']);
+    expect(findDuplicateClip(vids, 'https://www.tiktok.com/@w1lliam881/video/123')?.id).toBe('a');
+    expect(findDuplicateClip(vids, 'https://www.tiktok.com/@w1lliam881/video/123', 'a')?.id).toBe('b');
+    expect(findDuplicateClip(vids, 'https://www.tiktok.com/@w1lliam881/video/999')).toBeNull();
+    expect(findDuplicateClip(vids, '')).toBeNull();
+  });
+});
