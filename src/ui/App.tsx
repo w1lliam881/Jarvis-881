@@ -5,6 +5,8 @@ import { useRoute, go } from './router';
 import { cx } from './components/ui';
 import { QuickSheet, openDoorzo, type QuickKind } from './Quick';
 import { findLinks, sharedLinks } from '../domain/doorzolink';
+import { activeMod } from '../domain/design';
+import { todayISO } from '../domain/dates';
 import { Idag } from './screens/Idag';
 import { Lager } from './screens/Lager';
 import { Salj } from './screens/Salj';
@@ -34,6 +36,25 @@ export function App() {
   const { ds } = useStore();
   const route = useRoute();
   const [quick, setQuick] = useState<QuickKind | null>(null);
+
+  // Utseende (jarvis-mod-1/2). Förhandsvisning: localStorage jarvis-mod-preview = "1" eller "2".
+  useEffect(() => {
+    let preview: string | null = null;
+    try {
+      // Provköra: länken ?mod=2 (eller ?mod=1) sparas på den här enheten
+      const q = new URLSearchParams(location.search).get('mod');
+      if (q === '1' || q === '2') {
+        localStorage.setItem('jarvis-mod-preview', q);
+        history.replaceState(null, '', location.pathname + (location.hash || '#/idag'));
+      }
+      preview = localStorage.getItem('jarvis-mod-preview');
+    } catch {
+      preview = null;
+    }
+    const mod = preview === '1' || preview === '2' ? Number(preview) : activeMod(ds?.settings.design, todayISO());
+    if (mod === 2) document.documentElement.setAttribute('data-mod', '2');
+    else document.documentElement.removeAttribute('data-mod');
+  }, [ds?.settings.design]);
 
   useEffect(() => {
     const t = ds?.settings.theme ?? 'system';
@@ -133,7 +154,7 @@ export function App() {
       <SaveStatus />
       <Toasts />
       <QuickFab hidden={top === 'byn' && !!route.path[1]} onPick={setQuick} />
-      <nav className="no-print safe-bottom fixed lg:hidden inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur" aria-label="Huvudmeny">
+      <nav className="bottom-nav no-print safe-bottom fixed lg:hidden inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur" aria-label="Huvudmeny">
         <div className="mx-auto grid max-w-[720px] grid-cols-5 px-2 pt-2">
           {TABS.map((t) => {
             const on = tab === t.id;

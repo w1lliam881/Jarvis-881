@@ -112,3 +112,14 @@ describe('svenskt datum för tidsstämplar', () => {
     expect(dayOf('2026-11-29')).toBe('2026-11-29');
   });
 });
+
+import { activeMod } from '../../src/domain/design';
+describe('utseende', () => {
+  it('mod-1 som standard, mod-2 när valt, växla byter varje måndag', () => {
+    expect(activeMod(undefined, '2026-11-30')).toBe(1);
+    expect(activeMod('jarvis-mod-2', '2026-11-30')).toBe(2);
+    const a = activeMod('växla', '2026-11-30'); // måndag vecka 49
+    expect(activeMod('växla', '2026-12-06')).toBe(a); // söndag samma vecka
+    expect(activeMod('växla', '2026-12-07')).not.toBe(a); // nästa måndag
+  });
+});

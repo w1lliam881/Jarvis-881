@@ -259,6 +259,8 @@ export interface Settings {
   userName: string;
   /** Annonser: modellens längd och vikt (cm, kg) som skrivs sist i annonsen. 0 = utelämnas. */
   adModelHeight: number;
+  /** Utseende: jarvis-mod-1 (standard), jarvis-mod-2 eller växla varje måndag. */
+  design?: 'jarvis-mod-1' | 'jarvis-mod-2' | 'växla';
   /** Ungefärlig växelkurs för bevakningar: yen per krona */
   yenPerSek: number;
   adModelWeight: number;

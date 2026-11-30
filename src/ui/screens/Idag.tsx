@@ -606,7 +606,7 @@ function PlaceTiles({ ds }: { ds: Dataset }) {
   const pct = xp ? Math.round(((xp.xp - xp.levelFloor) / Math.max(1, xp.levelCeil - xp.levelFloor)) * 100) : 0;
   return (
     <div className="grid grid-cols-2 gap-2.5 lg:gap-4">
-      <a href="#/byn" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden p-3 text-white" style={{ background: '#17201B' }} aria-label="Öppna Agentbyn">
+      <a href="#/byn" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden border-forest bg-forest p-3 text-on-forest" aria-label="Öppna Agentbyn">
         <span className="flex items-center justify-between">
           <span className="text-[15px] font-semibold">Agentbyn</span>
           {lastDef && (
@@ -615,12 +615,12 @@ function PlaceTiles({ ds }: { ds: Dataset }) {
             </span>
           )}
         </span>
-        <span className="text-[12px] leading-snug text-[#A9B5AE]">{last ? `${lastDef?.name ?? 'Agent'} ${agoText(last.at)}` : 'Dina agenter och deras chatt'}</span>
+        <span className="text-[12px] leading-snug text-on-forest-muted">{last ? `${lastDef?.name ?? 'Agent'} ${agoText(last.at)}` : 'Dina agenter och deras chatt'}</span>
       </a>
       <a href="#/spelet" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden p-3" aria-label="Öppna Spelet">
         <span className="flex items-center justify-between">
           <span className="text-[15px] font-semibold">Spelet</span>
-          {xp && <span className="rounded-full bg-sun px-2 py-0.5 text-[12px] font-semibold text-sun-ink">Lv {xp.level}</span>}
+          {xp && <span className="rounded-full bg-me-bg px-2 py-0.5 text-[12px] font-semibold text-me">Lv {xp.level}</span>}
         </span>
         {xp ? (
           <span>

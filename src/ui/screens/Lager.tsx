@@ -655,7 +655,9 @@ function IdGapCard({ dropId }: { dropId: string }) {
   const ds = useData();
   const changes = useMemo(() => closeIdGaps(ds, dropId), [ds, dropId]);
   const [busy, setBusy] = useState(false);
-  if (!changes || !changes.length) return null;
+  // Bara drops som inte kommit hem: plagg som är hemma kan redan vara uppmärkta med sitt nummer
+  const drop = ds.drops.find((d) => d.id === dropId);
+  if (!changes || !changes.length || !drop || drop.status === 'hemma') return null;
   const first = changes[0];
   const last = changes[changes.length - 1];
   return (

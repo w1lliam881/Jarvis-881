@@ -658,3 +658,208 @@ textarea.field {
 }
 .fab-item { animation: fab-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .fab-item { animation: none; } }
+
+/* =====================================================================================
+   jarvis-mod-2 "Aizome": japansk denim. Djup indigo, urtvättad chambray, selvedge-röd kant.
+   Aktiveras med data-mod="2" på <html> (Inställningar → Utseende). jarvis-mod-1 ovan är orörd.
+   ===================================================================================== */
+:root[data-mod='2'] {
+  --bg: #edf1f7;
+  --surface: #fbfcfe;
+  --surface-2: #f3f6fb;
+  --line: #d3dcea;
+  --line-2: #e3e9f2;
+  --text: #0e1631;
+  --muted: #56607a;
+  --forest: #14214a;
+  --forest-2: #1f3066;
+  --on-forest: #f2f5fb;
+  --on-forest-muted: #a9b7d6;
+  --mint: #9fc6f2;
+  --accent: #2d4a8c;
+  --accent-soft: #dce5f2;
+  --sun: #c62832;
+  --sun-ink: #ffffff;
+  --pos: #2b6f5a;
+  --neg: #b3262f;
+  --hi-bg: #f7dcdd;
+  --hi: #9e1f28;
+  --me-bg: #f6ead6;
+  --me: #8a5413;
+  --lo-bg: #dcebe5;
+  --lo: #23624f;
+  --c1: #2d4a8c;
+  --c2: #c62832;
+  --c3: #8fa6c9;
+  --c4: #b87333;
+  --c5: #5c7fb8;
+  --shadow: none;
+  --selvedge: linear-gradient(180deg, #f2f5fb 0 2px, #c62832 2px 5px, #f2f5fb 5px 7px);
+  --font-sans: 'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Zen Kaku Gothic New', 'Familjen Grotesk', ui-sans-serif, sans-serif;
+  --font-mono: 'Familjen Grotesk', ui-sans-serif, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-mod='2']:not([data-theme='light']) {
+    --bg: #0a1020;
+    --surface: #111a33;
+    --surface-2: #15203d;
+    --line: #22305a;
+    --line-2: #1a2649;
+    --text: #e6ebf6;
+    --muted: #94a2c4;
+    --forest: #0d1736;
+    --forest-2: #162452;
+    --accent: #9fc6f2;
+    --accent-soft: #1a2a52;
+    --sun: #c62832;
+    --pos: #7fcfae;
+    --neg: #f08a90;
+    --hi-bg: #3d1820;
+    --hi: #f6a0a6;
+    --me-bg: #3a2a12;
+    --me: #f0c46a;
+    --lo-bg: #14302a;
+    --lo: #8fd3b8;
+    --c1: #9fc6f2;
+    --c2: #e0444d;
+    color-scheme: dark;
+  }
+}
+:root[data-mod='2'][data-theme='dark'] {
+  --bg: #0a1020;
+  --surface: #111a33;
+  --surface-2: #15203d;
+  --line: #22305a;
+  --line-2: #1a2649;
+  --text: #e6ebf6;
+  --muted: #94a2c4;
+  --forest: #0d1736;
+  --forest-2: #162452;
+  --accent: #9fc6f2;
+  --accent-soft: #1a2a52;
+  --sun: #c62832;
+  --pos: #7fcfae;
+  --neg: #f08a90;
+  --c1: #9fc6f2;
+  --c2: #e0444d;
+    --hi-bg: #3d1820;
+  --hi: #f6a0a6;
+  --me-bg: #3a2a12;
+  --me: #f0c46a;
+  --lo-bg: #14302a;
+  --lo: #8fd3b8;
+color-scheme: dark;
+}
+
+/* Typografi: japansk grotesk i rubrikerna, svensk grotesk i texten. Siffror med tabellsiffror. */
+[data-mod='2'] body {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+}
+[data-mod='2'] .font-serif {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+[data-mod='2'] .num {
+  font-family: var(--font-sans);
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: 0;
+}
+
+/* Kort som hänglappar: små hörn, ingen skugga. I komponentlagret så att Tailwind-klasser (färgade kanter, rounded-*) vinner. */
+@layer components {
+  [data-mod='2'] .card {
+    border-radius: 6px;
+  }
+  [data-mod='2'] .field {
+    border-radius: 4px;
+    border-color: #8a96b0;
+  }
+  [data-mod='2'] .btn {
+    border-radius: 4px;
+    letter-spacing: 0.01em;
+  }
+}
+[data-mod='2'] a.card:hover {
+  box-shadow: none;
+  border-color: var(--accent);
+}
+
+/* Signaturen: selvedge-kanten under bandet överst */
+[data-mod='2'] .top-band {
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 4px),
+    var(--forest);
+  padding-bottom: calc(20px + 7px);
+}
+[data-mod='2'] .top-band::after {
+  inset: auto 0 0 0;
+  top: auto;
+  right: 0;
+  width: auto;
+  height: 7px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--selvedge);
+}
+
+/* Menyn i botten: aktiv flik får en röd selvedge-tråd */
+[data-mod='2'] .bottom-nav {
+  border-top: 1px solid var(--line);
+}
+[data-mod='2'] .bottom-nav a[aria-current='page'] > span:first-child {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--sun);
+}
+
+/* Rött bara på selvedge-randen och Snabbt-knappen. Andra "sol"-knappar blir indigo. */
+[data-mod='2'] .btn-sun {
+  background: var(--accent);
+  color: #fff;
+}
+[data-mod='2'] .btn-sun.fab-main {
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+@media (min-width: 1024px) {
+  [data-mod='2'] body {
+    background: var(--bg);
+  }
+  [data-mod='2'] .sidebar {
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+      var(--forest);
+    box-shadow: inset -7px 0 0 0 transparent;
+    border-right: 7px solid transparent;
+    border-image: linear-gradient(90deg, #f2f5fb 0 2px, #c62832 2px 5px, #f2f5fb 5px 7px) 1;
+  }
+  [data-mod='2'] .side-link,
+  [data-mod='2'] .side-sub {
+    border-radius: 3px;
+  }
+  [data-mod='2'] .side-link-on {
+    background: rgba(159, 198, 242, 0.12);
+    box-shadow: inset 3px 0 0 var(--sun);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-mod='2']:not([data-theme='light']) .field {
+    border-color: #4a5a86;
+  }
+  :root[data-mod='2']:not([data-theme='light']) .btn-sun:not(.fab-main) {
+    color: #0e1631;
+  }
+}
+:root[data-mod='2'][data-theme='dark'] .field {
+  border-color: #4a5a86;
+}
+:root[data-mod='2'][data-theme='dark'] .btn-sun:not(.fab-main) {
+  color: #0e1631;
+}

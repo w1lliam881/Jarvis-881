@@ -69,7 +69,7 @@ export function QuickFab({ onPick, hidden }: { onPick: (k: QuickKind) => void; h
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? 'Stäng snabbval' : 'Snabbval: sålt något, nytt inköp och dina sajter'}
-        className={cx('btn btn-sun h-[54px] rounded-2xl px-5 shadow-[0_6px_16px_rgba(23,63,49,.25)] transition-transform', open && 'scale-95')}
+        className={cx('btn btn-sun fab-main h-[54px] rounded-2xl px-5 shadow-[0_6px_16px_rgba(23,63,49,.25)] transition-transform', open && 'scale-95')}
       >
         <span className={cx('grid transition-transform duration-200', open && 'rotate-90')}>{open ? <X size={20} strokeWidth={2.4} aria-hidden /> : <Zap size={20} strokeWidth={2.4} aria-hidden />}</span>
         Snabbt
