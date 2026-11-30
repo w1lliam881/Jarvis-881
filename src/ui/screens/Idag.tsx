@@ -21,7 +21,7 @@ import { toast } from '../Boot';
 import { meKey, meName } from '../me';
 import { useAgentRuns } from './Byn';
 import { AgentSprite } from '../../game/village';
-import { agentById, agoText } from '../../domain/agents';
+import { agentById, agentsIdleHours, agoText } from '../../domain/agents';
 import { clipsMissingStats } from '../../domain/clips';
 
 export function Idag({ route }: { route: Route }) {
@@ -118,6 +118,7 @@ function Overview({ ds, o }: { ds: Dataset; o: ReturnType<typeof overview> }) {
         <SiteLinks size={34} />
       </div>
       <DoorzoBar />
+      <PlaceTiles ds={ds} />
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <a href="#/lager" className="card p-3 lg:p-4">
           <span className="block text-[12px] text-muted">Lagervärde</span>
@@ -529,6 +530,16 @@ function Calendar({ ds }: { ds: Dataset }) {
 function AgentNote() {
   const { runs } = useAgentRuns();
   if (!runs?.length) return null;
+  const idle = agentsIdleHours(runs);
+  if (idle)
+    return (
+      <a href="#/byn" className="card flex gap-3 border-l-4 border-l-neg p-3.5">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-semibold text-neg">Agenterna har inte jobbat på {idle} timmar</span>
+          <span className="mt-0.5 block text-[14px] leading-snug">Inga körningar har sparats sedan {agoText(runs[0].at)}. Be Claude felsöka (oftast har nyckeln till databasen gått ut).</span>
+        </span>
+      </a>
+    );
   const fresh = (iso: string) => Date.now() - new Date(iso).getTime() < 36 * 3600000;
   const r = runs.find((x) => x.agent === 'reminder' && fresh(x.at)) ?? runs.find((x) => fresh(x.at));
   if (!r) return null;
@@ -582,5 +593,48 @@ function StreakChip({ ds }: { ds: Dataset }) {
       <Flame size={15} className={streak ? 'text-[#FF9A3C]' : 'text-on-forest-muted'} aria-hidden />
       <span className="tabnum">{streak}</span>
     </a>
+  );
+}
+
+/** Två rutor: Agentbyn och Spelet (finns också under Mer). */
+function PlaceTiles({ ds }: { ds: Dataset }) {
+  const { runs } = useAgentRuns();
+  const today = todayISO();
+  const xp = ds.settings.gameEnabled ? xpInfo(ds, today, meKey()) : null;
+  const last = runs?.[0];
+  const lastDef = last ? agentById(last.agent) : null;
+  const pct = xp ? Math.round(((xp.xp - xp.levelFloor) / Math.max(1, xp.levelCeil - xp.levelFloor)) * 100) : 0;
+  return (
+    <div className="grid grid-cols-2 gap-2.5 lg:gap-4">
+      <a href="#/byn" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden p-3 text-white" style={{ background: '#17201B' }} aria-label="Öppna Agentbyn">
+        <span className="flex items-center justify-between">
+          <span className="text-[15px] font-semibold">Agentbyn</span>
+          {lastDef && (
+            <span className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: lastDef.wall }}>
+              <AgentSprite def={lastDef} size={28} />
+            </span>
+          )}
+        </span>
+        <span className="text-[12px] leading-snug text-[#A9B5AE]">{last ? `${lastDef?.name ?? 'Agent'} ${agoText(last.at)}` : 'Dina agenter och deras chatt'}</span>
+      </a>
+      <a href="#/spelet" className="card relative flex min-h-[104px] flex-col justify-between overflow-hidden p-3" aria-label="Öppna Spelet">
+        <span className="flex items-center justify-between">
+          <span className="text-[15px] font-semibold">Spelet</span>
+          {xp && <span className="rounded-full bg-sun px-2 py-0.5 text-[12px] font-semibold text-sun-ink">Lv {xp.level}</span>}
+        </span>
+        {xp ? (
+          <span>
+            <span className="block h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <i className="block h-full rounded-full bg-sun" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="mt-1 block text-[12px] text-muted">
+              {xp.streak} {xp.streak === 1 ? 'dag' : 'dagar'} i rad · {xp.levelCeil - xp.xp} XP till nästa
+            </span>
+          </span>
+        ) : (
+          <span className="text-[12px] text-muted">Starta spelet under Mer</span>
+        )}
+      </a>
+    </div>
   );
 }

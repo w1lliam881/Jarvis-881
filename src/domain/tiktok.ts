@@ -82,3 +82,31 @@ export function formatStats(videos: VideoPost[]): FormatStat[] {
     })
     .sort((a, b) => b.vsAvg - a.vsAvg);
 }
+
+/** Nyckel för att känna igen samma klipp: TikTok-id om det finns, annars länken utan frågetecken. */
+function clipKey(url?: string): string {
+  if (!url) return '';
+  const p = parseTikTokUrl(url);
+  return p?.id ?? url.trim().split('?')[0].replace(/\/$/, '').toLowerCase();
+}
+
+/** Ett annat loggat klipp med samma länk (dubblett), eller null. */
+export function findDuplicateClip<T extends { id: string; url?: string; deletedAt?: string | null }>(vids: T[], url: string, exceptId?: string | null): T | null {
+  const k = clipKey(url);
+  if (!k) return null;
+  return vids.find((v) => !v.deletedAt && v.id !== exceptId && clipKey(v.url) === k) ?? null;
+}
+
+/** Id på klipp som har samma länk som ett tidigare loggat klipp (dubbletterna, inte originalet). */
+export function duplicateClipIds<T extends { id: string; url?: string; postedAt: string; createdAt?: string; deletedAt?: string | null }>(vids: T[]): Set<string> {
+  const seen = new Map<string, string>();
+  const dup = new Set<string>();
+  const sorted = vids.filter((v) => !v.deletedAt).sort((a, b) => ((a.createdAt ?? a.postedAt) < (b.createdAt ?? b.postedAt) ? -1 : 1));
+  for (const v of sorted) {
+    const k = clipKey(v.url);
+    if (!k) continue;
+    if (seen.has(k)) dup.add(v.id);
+    else seen.set(k, v.id);
+  }
+  return dup;
+}

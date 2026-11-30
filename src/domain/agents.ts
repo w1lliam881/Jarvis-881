@@ -505,3 +505,14 @@ export function taskFromProposal(m: Pick<AgentMessage, 'body' | 'sender'>): stri
   const t = first.length > 100 ? `${first.slice(0, 97).trimEnd()}…` : first;
   return t.replace(/^(Förslag|Jag föreslår att)[:\s]+/i, '').replace(/^./, (c) => c.toUpperCase());
 }
+
+/**
+ * Har agenterna stått still? Timmar sedan den senaste sparade körningen, om det är mer än 26 timmar
+ * (morgonrundan sparar varje dag). null = allt ser normalt ut, eller inga körningar alls än.
+ */
+export function agentsIdleHours(runs: { at: string }[], now: Date = new Date()): number | null {
+  if (!runs.length) return null;
+  const last = Math.max(...runs.map((r) => new Date(r.at).getTime()));
+  const h = Math.floor((now.getTime() - last) / 3600000);
+  return h > 26 ? h : null;
+}

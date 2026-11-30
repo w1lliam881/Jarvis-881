@@ -116,3 +116,13 @@ describe('morgonbriefing och chattrundan', () => {
     expect(nr(CS, new Date('2026-11-27T13:20:00Z'))!.toISOString()).toBe('2026-11-27T13:45:00.000Z');
   });
 });
+
+import { agentsIdleHours } from '../../src/domain/agents';
+describe('varning när agenterna står still', () => {
+  it('mer än 26 timmar sedan senaste körningen ger antal timmar, annars null', () => {
+    const now = new Date('2026-11-30T09:00:00Z');
+    expect(agentsIdleHours([{ at: '2026-11-29T07:20:00Z' }, { at: '2026-11-28T07:20:00Z' }], now)).toBeNull();
+    expect(agentsIdleHours([{ at: '2026-11-28T07:20:00Z' }], now)).toBe(49);
+    expect(agentsIdleHours([], now)).toBeNull();
+  });
+});
