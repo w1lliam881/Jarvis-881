@@ -15,6 +15,8 @@ import { Mer } from './screens/Mer';
 import { Planering } from './screens/Planering';
 import { Spelet } from './screens/Spelet';
 import { Byn } from './screens/Byn';
+import { Garderob } from './screens/Garderob';
+import { Aret } from './screens/Aret';
 import { Welcome } from './screens/Welcome';
 import { Sidebar } from './components/Sidebar';
 import { Intro } from './components/Intro';
@@ -25,7 +27,7 @@ import { recordVisit } from '../data/actions';
 import { meKey } from './me';
 import { ModContext } from './mod';
 import { Palette } from './components/Palette';
-import { Dock, TopBar2 } from './components/Shell2';
+import { Dock } from './components/Shell2';
 
 const TABS = [
   { id: 'idag', label: 'Idag', icon: Home },
@@ -122,7 +124,8 @@ export function App() {
   if (empty || (!deviceUser() && !store().backend.email)) return <Welcome />;
 
   const top = route.path[0] ?? 'idag';
-  const tab = ['planering', 'spelet', 'byn'].includes(top) ? 'mer' : top;
+  document.documentElement.dataset.section = ['garderob'].includes(top) ? 'lager' : top === 'aret' ? 'salj' : ['planering', 'spelet', 'byn'].includes(top) ? 'mer' : top;
+  const tab = ['planering', 'spelet', 'byn'].includes(top) ? 'mer' : top === 'garderob' ? 'lager' : top === 'aret' ? 'salj' : top;
   let screen;
   switch (top) {
     case 'lager':
@@ -143,6 +146,12 @@ export function App() {
     case 'byn':
       screen = <Byn route={route} />;
       break;
+    case 'garderob':
+      screen = <Garderob />;
+      break;
+    case 'aret':
+      screen = <Aret />;
+      break;
     case 'mer':
       screen = <Mer route={route} />;
       break;
@@ -153,7 +162,7 @@ export function App() {
   return (
     <ModContext.Provider value={mod}>
     <div className="min-h-dvh">
-      {mod === 2 ? <TopBar2 route={route} /> : <Sidebar route={route} />}
+      {mod === 1 && <Sidebar route={route} />}
       <main key={top} className="desk-main">
         {screen}
       </main>

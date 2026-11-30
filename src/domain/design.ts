@@ -1,11 +1,11 @@
-// Utseenden: jarvis-mod-1 (skog, nuvarande) och jarvis-mod-2 (Indigo Studio).
+// Utseenden: jarvis-mod-1 (skog, nuvarande) och jarvis-mod-2 (Växtfärg).
 // "växla" byter varje måndag: jämna veckor mod-2, udda veckor mod-1.
 import { isoWeek } from './dates';
 
 export type DesignChoice = 'jarvis-mod-1' | 'jarvis-mod-2' | 'växla';
 export const DESIGNS: { id: DesignChoice; name: string; about: string }[] = [
   { id: 'jarvis-mod-1', name: 'jarvis-mod-1', about: 'Skogsgrön, krämvit och serif. Originalet.' },
-  { id: 'jarvis-mod-2', name: 'jarvis-mod-2', about: 'Indigo Studio: stora siffror, kurva mot målet, docka i botten och sökruta (⌘K).' },
+  { id: 'jarvis-mod-2', name: 'jarvis-mod-2', about: 'Växtfärg: varje del har sin egen naturliga färg (indigo, gråbo, persimon, blågrönt, saflor), rubriker som tygpaneler, docka och sökruta.' },
   { id: 'växla', name: 'Byt varje måndag', about: 'Växlar mellan mod-1 och mod-2 varje vecka.' },
 ];
 

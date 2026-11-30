@@ -68,7 +68,7 @@ function StockList({ initial }: { initial: string }) {
   const cats = ['Alla', ...CATEGORIES.filter((c) => L.some((l) => l.item.category === c))];
   return (
     <>
-      <TopBand title="Lager" sub={`${counts.unsold} osålda · ${kr(unsold.reduce((s, l) => s + l.landed, 0))} i lager`} right={<a href="#/lager/drops" className="mt-1 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">Drops</a>}>
+      <TopBand title="Lager" sub={`${counts.unsold} osålda · ${kr(unsold.reduce((s, l) => s + l.landed, 0))} i lager`} right={<span className="mt-1 flex gap-1.5"><a href="#/garderob" className="rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">Bilder</a><a href="#/lager/drops" className="rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">Drops</a></span>}>
         <div className="relative">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
           <input className="field pl-9" placeholder="Sök plagg, märke, storlek, plats…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Sök i lagret" />

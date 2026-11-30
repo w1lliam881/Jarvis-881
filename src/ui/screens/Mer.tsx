@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Calculator, CalendarClock, Clapperboard, Castle, Database, Eye, Gamepad2, History, Languages, LineChart, Settings as Cog, Upload, Wallet } from 'lucide-react';
+import { BookOpen, CalendarDays, Shirt, Calculator, CalendarClock, Clapperboard, Castle, Database, Eye, Gamepad2, History, Languages, LineChart, Settings as Cog, Upload, Wallet } from 'lucide-react';
 import { store, useData } from '../../data/store';
 import { updateSettings } from '../../data/actions';
 import type { BackupInfo } from '../../data/backend';
@@ -54,6 +54,8 @@ function Menu() {
           </Card>
         </Section>
         <Card pad={false}>
+          {item('#/garderob', Shirt, 'Garderoben', 'Allt osålt lager som bilder, äldst först')}
+          {item('#/aret', CalendarDays, 'Säljåret', 'Varje dag på året, bästa veckodagar och plattformar')}
           {item('#/byn', Castle, 'Agentbyn', 'Dina sju agenter, deras chatt och vad de har gjort')}
           {ds.settings.gameEnabled && item('#/spelet', Gamepad2, 'Spelet', 'Uppdrag, världar och bossar')}
         </Card>

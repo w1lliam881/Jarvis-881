@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// jarvis-mod-2: Archivo (variabel bredd och vikt) ligger i appen, så det laddas även utan Google Fonts
-import '@fontsource-variable/archivo/wdth.css';
+// jarvis-mod-2: Bricolage Grotesque (variabel storlek, bredd och vikt) ligger i appen, så det laddas även utan Google Fonts
+import '@fontsource-variable/bricolage-grotesque/standard.css';
 import './ui/styles.css';
 import { App } from './ui/App';
 import { Boot } from './ui/Boot';

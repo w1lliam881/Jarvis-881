@@ -24,7 +24,9 @@ import { AgentSprite } from '../../game/village';
 import { agentById, agentsIdleHours, agoText } from '../../domain/agents';
 import { clipsMissingStats } from '../../domain/clips';
 import { useMod } from '../mod';
+import { NorenTop } from '../components/Shell2';
 import { cumulative } from '../../domain/pace';
+import { weekPulse } from '../../domain/insights';
 
 export function Idag({ route }: { route: Route }) {
   const ds = useData();
@@ -130,6 +132,7 @@ function Overview({ ds, o }: { ds: Dataset; o: ReturnType<typeof overview> }) {
       </div>
       <DoorzoBar />
       <PlaceTiles ds={ds} />
+      <WeekPulse ds={ds} />
       <div className="kpi-grid grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <a href="#/lager" className="card p-3 lg:p-4">
           <span className="block text-[12px] text-muted">Lagervärde</span>
@@ -650,56 +653,59 @@ function PlaceTiles({ ds }: { ds: Dataset }) {
   );
 }
 
-/** jarvis-mod-2: stor siffra direkt på sidan, kurva för månaden mot målet, och vilka som är inne. */
+/** jarvis-mod-2: rubriken som en färgad noren. Stor siffra, kurva för månaden mot målet, och vilka som är inne. */
 function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: ReturnType<typeof overview>; daily: number[]; goalName?: string; goalKr?: number; view: string }) {
   const today = todayISO();
   const days = daysInMonth(o.month);
   const goalOre = goalKr ? goalKr * 100 : 0;
   const pct = goalOre ? Math.round((o.soldRevenue / goalOre) * 100) : null;
+  const m = monthName(o.month, false).toLowerCase().slice(0, 3);
   return (
-    <header className="hero2 pb-2 pt-3">
-      <div className="mx-auto max-w-[1120px] px-5 lg:px-8">
+    <header className="top-band hero2 safe-top px-5 pb-5 lg:px-8 lg:pb-7">
+      <NorenTop />
+      <div className="relative z-10">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] text-muted">{longDate(today)}</div>
+            <div className="text-[13px] text-on-forest-muted">{longDate(today)}</div>
             <h1 className="hero2-hello m-0 truncate">{meName() ? `Hej ${meName()}` : 'Hej'}</h1>
           </div>
-          <div className="capsule2 flex shrink-0 items-center gap-1.5 rounded-full bg-forest p-1 pl-1.5 text-on-forest">
+          <div className="flex shrink-0 items-center gap-1.5">
             {ds.settings.gameEnabled && <StreakChip ds={ds} />}
             <Presence />
           </div>
         </div>
         <div className="lg:grid lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:items-end lg:gap-12">
-        <div>
-        <div className="mt-5 text-[14px] text-muted">Sålt i {monthName(o.month, false)}</div>
-        <CountUp ore={o.soldRevenue} className="hero2-num" />
-        <p className="m-0 mt-1 text-[14px] text-muted">
-          {o.soldCount} {o.soldCount === 1 ? 'plagg' : 'plagg'} sålda, <b className="font-semibold text-pos">{kr(o.soldProfit)}</b> i vinst
-          {pct !== null && (
-            <>
-              {' '}och <b className="font-semibold text-text">{pct} %</b> av {goalName?.toLowerCase() || 'målet'}
-            </>
-          )}
-        </p>
-        </div>
-        <div>
-        <PaceChart daily={daily} days={days} goalOre={goalOre} />
-        <div className="mt-1.5 flex justify-between text-[11.5px] text-muted">
-          <span>1 {monthName(o.month, false).toLowerCase().slice(0, 3)}</span>
-          {goalOre > 0 && <span className="text-sun">Streckad linje: takt mot målet</span>}
-          <span>
-            {days} {monthName(o.month, false).toLowerCase().slice(0, 3)}
-          </span>
-        </div>
-        </div>
+          <div>
+            <div className="mt-5 text-[14px] text-on-forest-muted">Sålt i {monthName(o.month, false)}</div>
+            <CountUp ore={o.soldRevenue} className="hero2-num" />
+            <p className="m-0 mt-1.5 text-[14px] text-on-forest-muted">
+              {o.soldCount} plagg sålda, <b className="font-semibold text-on-forest">{kr(o.soldProfit)}</b> i vinst
+              {pct !== null && (
+                <>
+                  {' '}och <b className="font-semibold text-on-forest">{pct} %</b> av {goalName?.toLowerCase() || 'målet'}
+                </>
+              )}
+            </p>
+          </div>
+          <div>
+            <PaceChart daily={daily} days={days} goalOre={goalOre} />
+            <div className="mt-1.5 flex justify-between text-[11.5px] text-on-forest-muted">
+              <span>1 {m}</span>
+              {goalOre > 0 && <span>Gul streckad linje: takt mot målet</span>}
+              <span>
+                {days} {m}
+              </span>
+            </div>
+          </div>
         </div>
         {!goalOre && (
-          <a href="#/planering/framtid" className="text-[13px] font-medium text-accent underline">
+          <a href="#/planering/framtid" className="mt-2 inline-block text-[13px] text-on-forest-muted underline">
             Sätt ett månadsmål
           </a>
         )}
-        <div className="mt-4 max-w-[360px]">
+        <div className="mt-4 lg:max-w-[360px]">
           <Segmented
+            dark
             value={view}
             onChange={(v) => go(v === 'kalender' ? '#/idag?v=kalender' : '#/idag')}
             options={[
@@ -757,17 +763,47 @@ function PaceChart({ daily, days, goalOre }: { daily: number[]; days: number; go
     <svg className="pace2 mt-4 lg:mt-0 block h-[96px] w-full overflow-visible" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={goalOre ? 'Försäljningen hittills i månaden jämfört med takten mot målet' : 'Försäljningen hittills i månaden'}>
       <defs>
         <linearGradient id="pace2-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.28" />
-          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.32" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
       {[0.25, 0.5, 0.75].map((f) => (
-        <line key={f} x1={W * f} x2={W * f} y1={0} y2={H} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <line key={f} x1={W * f} x2={W * f} y1={0} y2={H} stroke="rgba(255,255,255,.16)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       ))}
-      <line x1={0} x2={W} y1={H} y2={H} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      {goalOre > 0 && <line x1={0} y1={H} x2={W} y2={y(goalOre)} stroke="var(--sun)" strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+      <line x1={0} x2={W} y1={H} y2={H} stroke="rgba(255,255,255,.3)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      {goalOre > 0 && <line x1={0} y1={H} x2={W} y2={y(goalOre)} stroke="var(--sun)" strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />}
       <path d={`${line} L${last[0].toFixed(1)},${H} Z`} fill="url(#pace2-fill)" />
-      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={line} fill="none" stroke="var(--on-forest)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
+  );
+}
+
+/** Veckan hittills: måndag till idag mot samma dagar förra veckan. */
+function WeekPulse({ ds }: { ds: Dataset }) {
+  const today = todayISO();
+  const p = useMemo(() => weekPulse(ds, today), [ds, today]);
+  const diff = p.now.revenue - p.before.revenue;
+  const cell = (label: string, now: string, before: string) => (
+    <div className="min-w-0">
+      <div className="text-[12px] text-muted">{label}</div>
+      <div className="num mt-0.5 truncate text-[17px] font-medium">{now}</div>
+      <div className="truncate text-[11.5px] text-muted">förra veckan {before}</div>
+    </div>
+  );
+  return (
+    <a href="#/aret" className="pulse card block p-3.5 lg:p-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[14px] font-semibold">Veckan hittills</span>
+        <span className={cx('text-[12.5px] font-semibold', diff > 0 ? 'text-pos' : diff < 0 ? 'text-neg' : 'text-muted')}>
+          {diff === 0 ? 'samma som förra veckan' : `${diff > 0 ? '+' : '−'}${kr(Math.abs(diff))} mot förra veckan`}
+        </span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-3">
+        {cell('Sålda', `${p.now.count} st`, `${p.before.count} st`)}
+        {cell('Intäkt', kr(p.now.revenue), kr(p.before.revenue))}
+        {cell('Vinst', kr(p.now.profit), kr(p.before.profit))}
+      </div>
+      <div className="mt-2 text-[11.5px] text-muted">Måndag till idag ({p.days} {p.days === 1 ? 'dag' : 'dagar'}) jämfört med samma dagar förra veckan.</div>
+    </a>
   );
 }
