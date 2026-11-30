@@ -113,13 +113,19 @@ describe('svenskt datum för tidsstämplar', () => {
   });
 });
 
-import { activeMod } from '../../src/domain/design';
+import { activeMod, otherDesign, weeklySwitchDue } from '../../src/domain/design';
 describe('utseende', () => {
-  it('mod-1 som standard, mod-2 när valt, växla byter varje måndag', () => {
-    expect(activeMod(undefined, '2026-11-30')).toBe(1);
-    expect(activeMod('jarvis-mod-2', '2026-11-30')).toBe(2);
-    const a = activeMod('växla', '2026-11-30'); // måndag vecka 49
-    expect(activeMod('växla', '2026-12-06')).toBe(a); // söndag samma vecka
-    expect(activeMod('växla', '2026-12-07')).not.toBe(a); // nästa måndag
+  it('mod-2 som standard, mod-1 när valt', () => {
+    expect(activeMod(undefined)).toBe(2);
+    expect(activeMod('jarvis-mod-1')).toBe(1);
+    expect(activeMod('jarvis-mod-2')).toBe(2);
+    expect(otherDesign('jarvis-mod-1')).toBe('jarvis-mod-2');
+    expect(otherDesign(undefined)).toBe('jarvis-mod-1');
+  });
+  it('frågar en gång per vecka när Byt varje måndag är på', () => {
+    expect(weeklySwitchDue({ design: 'jarvis-mod-2' }, '2026-12-07')).toBeNull();
+    expect(weeklySwitchDue({ design: 'jarvis-mod-2', designWeekly: true }, '2026-12-07')).toBe('jarvis-mod-1');
+    expect(weeklySwitchDue({ design: 'jarvis-mod-1', designWeekly: true, designAskedWeek: '2026-W49' }, '2026-12-01')).toBeNull();
+    expect(weeklySwitchDue({ design: 'jarvis-mod-1', designWeekly: true, designAskedWeek: '2026-W49' }, '2026-12-07')).toBe('jarvis-mod-2');
   });
 });

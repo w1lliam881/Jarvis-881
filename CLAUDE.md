@@ -27,6 +27,7 @@ npm run migrate:report -- fil.json   # skriver docs/MIGRERINGSRAPPORT.md
 - e2e-hjälpare: `importV14(page)` (namn → importera fixtures/v14-audit.json → rubrik /^Hej/), `openFab(page, 'Sålt något' | 'Nytt inköp')`.
 - Supabase-SQL: curl mot Management API (`docs/agenter/DATA.md`), nyckeln läggs på av proxyn. Skriv aldrig ut nycklar.
 - Doorzo, Mercari och andra externa sajter nås inte från containern (proxyn stoppar). Doorzo-länkar tolkas ur själva länken (`parseDoorzoText` i `src/domain/doorzolink.ts`): alla länkar från Doorzo och sajterna den köper från läggs alltid in, även utan namn eller pris.
+- Utseenden: jarvis-mod-2 Selvedge är standard, jarvis-mod-1 väljs under Mer → Utseende (`settings.design`). mod-2-CSS skrivs av `python3 scripts/mod2css.py src/ui/styles.css scripts/mod2-static.css` (ändra färger i skriptet, regler i mod2-static.css). e2e-testerna körs i mod-1 (beforeEach), mod-2 har egna tester sist i flows.spec.ts. `?mod=1|2` förhandsvisar på en enhet.
 - Pixeltypsnittet (`font-pixel`) saknar Å. Använd det inte på text med å.
 - Agenternas modeller: Haiku för rundorna, Sonnet för Advisor och Coach, Opus för Builder och Reviewer (`model:` i `.claude/agents/*.md` och på de schemalagda uppgifterna). Chattrundan 07:15–23:45.
 - `AgentSchedule.days`: 0 = söndag. Tider i svensk tid. Schemalagda rundor = scheduled tasks i Claude (se `src/domain/agents.ts`).

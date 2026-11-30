@@ -3,6 +3,13 @@ import path from 'node:path';
 
 const fixture = path.resolve('fixtures/v14-audit.json');
 
+// Testerna nedan är skrivna för jarvis-mod-1. mod-2 (standard) testas för sig längst ner.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('jarvis-mod-preview')) localStorage.setItem('jarvis-mod-preview', '1');
+  });
+});
+
 async function openFab(page: Page, item: string) {
   await page.getByRole('button', { name: /^Snabbval/ }).click();
   await page.getByRole('menuitem', { name: new RegExp(item) }).click();
@@ -401,4 +408,29 @@ test('jarvis-mod-2: docka, sökruta som hittar plagg och tillbaka till mod-1', a
   await page.goto('/?mod=1#/idag');
   await page.reload();
   await expect(page.locator('html')).not.toHaveAttribute('data-mod', '2');
+});
+
+test('jarvis-mod-2: sälja via dockan ger kvitto, Utseende byter tema och måndagsfrågan visar först', async ({ page }) => {
+  await importV14(page);
+  await page.evaluate(() => localStorage.setItem('jarvis-mod-preview', '2'));
+  await page.goto('/#/mer/utseende');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Utseende' })).toBeVisible();
+  // Välj mod-1: förhandsvisningen tas bort och valet sparas
+  await page.getByRole('button', { name: /jarvis-mod-1/ }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-mod', '2');
+  await page.getByRole('button', { name: /jarvis-mod-2 Selvedge/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-mod', '2');
+  // Sälj via dockans plus
+  await page.goto('/#/idag');
+  await page.locator('[data-fab-toggle]').click();
+  await page.getByRole('menuitem', { name: /Sålt något/ }).click();
+  await page.getByPlaceholder(/Sök bland/).fill('Grim Tim');
+  await page.getByRole('button', { name: /Grim Tim/ }).first().click();
+  await page.getByPlaceholder('t.ex. 800').fill('950');
+  await page.getByPlaceholder('t.ex. 800').blur();
+  await page.getByRole('button', { name: /Spara försäljning/ }).click();
+  await expect(page.locator('.receipt')).toBeVisible();
+  await page.getByRole('button', { name: 'Stäng kvittot' }).click();
+  await expect(page.locator('.receipt')).toHaveCount(0);
 });

@@ -6,7 +6,6 @@ import { cx } from './components/ui';
 import { QuickSheet, openDoorzo, type QuickKind } from './Quick';
 import { findLinks, sharedLinks } from '../domain/doorzolink';
 import { activeMod } from '../domain/design';
-import { todayISO } from '../domain/dates';
 import { Idag } from './screens/Idag';
 import { Lager } from './screens/Lager';
 import { Salj } from './screens/Salj';
@@ -29,6 +28,7 @@ import { ModContext } from './mod';
 import { Palette } from './components/Palette';
 import { Dock } from './components/Shell2';
 import { ReceiptLayer } from './components/Receipt';
+import { WeeklyDesign } from './components/WeeklyDesign';
 
 const TABS = [
   { id: 'idag', label: 'Idag', icon: Home },
@@ -42,7 +42,20 @@ export function App() {
   const { ds } = useStore();
   const route = useRoute();
   const [quick, setQuick] = useState<QuickKind | null>(null);
-  const [mod, setMod] = useState<1 | 2>(1);
+  const [mod, setMod] = useState<1 | 2>(2);
+  // Tillfällig förhandsvisning (måndagsfrågan) och omläsning när utseendet väljs under Mer → Utseende
+  const [peek, setPeek] = useState<1 | 2 | null>(null);
+  const [modTick, setModTick] = useState(0);
+  useEffect(() => {
+    const onPeek = (e: Event) => setPeek((e as CustomEvent<1 | 2 | null>).detail);
+    const onRefresh = () => setModTick((t) => t + 1);
+    window.addEventListener('jarvis-mod-peek', onPeek);
+    window.addEventListener('jarvis-mod-refresh', onRefresh);
+    return () => {
+      window.removeEventListener('jarvis-mod-peek', onPeek);
+      window.removeEventListener('jarvis-mod-refresh', onRefresh);
+    };
+  }, []);
 
   // Utseende (jarvis-mod-1/2). Förhandsvisning: localStorage jarvis-mod-preview = "1" eller "2".
   useEffect(() => {
@@ -58,11 +71,11 @@ export function App() {
     } catch {
       preview = null;
     }
-    const m = preview === '1' || preview === '2' ? (Number(preview) as 1 | 2) : activeMod(ds?.settings.design, todayISO());
+    const m = peek ?? (preview === '1' || preview === '2' ? (Number(preview) as 1 | 2) : activeMod(ds?.settings.design));
     setMod(m);
     if (m === 2) document.documentElement.setAttribute('data-mod', '2');
     else document.documentElement.removeAttribute('data-mod');
-  }, [ds?.settings.design]);
+  }, [ds?.settings.design, peek, modTick]);
 
   useEffect(() => {
     const t = ds?.settings.theme ?? 'system';
@@ -194,6 +207,7 @@ export function App() {
       <MorningBriefing enabled={ready && (store().backend.intro?.seen ?? true)} />
       <Palette onQuick={setQuick} />
       <ReceiptLayer />
+      <WeeklyDesign enabled={ready} peek={peek} />
     </div>
     </ModContext.Provider>
   );

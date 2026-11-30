@@ -89,6 +89,7 @@ export function Palette({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       pages.push({ key: l.href, group: 'Sidor', label: l.label, icon: l.icon, run: nav(l.href) });
       for (const s of l.sub ?? []) if (s.href !== l.href) pages.push({ key: s.href, group: 'Sidor', label: `${l.label}: ${s.label}`, icon: l.icon, run: nav(s.href) });
     }
+    pages.push({ key: 'utseende', group: 'Sidor', label: 'Utseende', sub: 'Byt tema: jarvis-mod-1 eller jarvis-mod-2', icon: Shirt, run: nav('#/mer/utseende') });
     pages.push({ key: 'garderob', group: 'Sidor', label: 'Garderoben', sub: 'Osålt lager som bilder', icon: Shirt, run: nav('#/garderob') });
     pages.push({ key: 'aret', group: 'Sidor', label: 'Säljåret', sub: 'Dag för dag, veckodagar, plattformar', icon: CalendarDays, run: nav('#/aret') });
     pages.push({ key: 'byn', group: 'Sidor', label: 'Agentbyn', sub: 'Agenterna och byrådet', icon: Castle, run: nav('#/byn') });
