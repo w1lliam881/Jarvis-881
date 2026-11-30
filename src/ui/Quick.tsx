@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { go } from './router';
 import { ClipboardPaste, ListPlus, Package, Receipt, ShoppingBag } from 'lucide-react';
 import { useData } from '../data/store';
+import { showReceipt } from './components/Receipt';
+import { useMod } from './mod';
 import { addDraft, addItems, addTask, bookEvent, createDrop, sellItem } from '../data/actions';
 import { todayISO } from '../domain/dates';
 import { EVENT_TYPES } from '../domain/ledger';
@@ -63,6 +65,7 @@ export function QuickSheet({ kind, setKind }: { kind: QuickKind | null; setKind:
 }
 
 export function SaleSheet({ onClose, itemId: preset }: { onClose: () => void; itemId?: string }) {
+  const mod = useMod();
   const ds = useData();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(preset ?? null);
@@ -98,7 +101,8 @@ export function SaleSheet({ onClose, itemId: preset }: { onClose: () => void; it
     setBusy(false);
     if (ok) {
       confetti();
-      toast(`Sålt! Vinst ${kr(price - chosen.landed)}`);
+      if (mod === 2) showReceipt({ name: chosen.item.name, productId: chosen.item.productId, price, landed: chosen.landed, platform, date });
+      else toast(`Sålt! Vinst ${kr(price - chosen.landed)}`);
       onClose();
     }
   };

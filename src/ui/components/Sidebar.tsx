@@ -1,4 +1,4 @@
-import { BarChart3, Castle, BookOpen, Calculator, Clapperboard, Database, Gamepad2, History, Home, Languages, LineChart, Package, Settings as Cog, ShoppingBag, Upload, Wallet } from 'lucide-react';
+import { CalendarDays, Shirt, BarChart3, Castle, BookOpen, Calculator, Clapperboard, Database, Gamepad2, History, Home, Languages, LineChart, Package, Settings as Cog, ShoppingBag, Upload, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useStore } from '../../data/store';
 import { kr } from '../../domain/money';
@@ -127,6 +127,8 @@ export function Sidebar({ route }: { route: Route }) {
         {MAIN.map((l) => (
           <Item key={l.href} l={l} route={route} />
         ))}
+        <Item l={{ href: '#/garderob', label: 'Garderoben', icon: Shirt }} route={route} />
+        <Item l={{ href: '#/aret', label: 'Säljåret', icon: CalendarDays }} route={route} />
         <Item l={{ href: '#/byn', label: 'Agentbyn', icon: Castle }} route={route} />
         {ds.settings.gameEnabled && <Item l={{ href: '#/spelet', label: 'Spelet', icon: Gamepad2 }} route={route} />}
       </nav>

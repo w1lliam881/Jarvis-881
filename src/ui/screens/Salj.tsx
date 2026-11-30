@@ -47,7 +47,10 @@ export function Salj() {
         </div>
       </TopBand>
       <Page>
-        <OwnerChip agent="economizer" className="self-start" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <OwnerChip agent="economizer" />
+          <a href="#/aret" className="btn btn-soft h-9 min-h-0 px-3 text-[13.5px]">Säljåret, dag för dag</a>
+        </div>
         {unl.length > 0 && (
           <Section title={`Bokförda försäljningar utan plagg · ${unl.length}`}>
             <Card pad={false}>

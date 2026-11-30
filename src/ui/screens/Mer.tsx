@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Calculator, CalendarClock, Clapperboard, Castle, Database, Eye, Gamepad2, History, Languages, LineChart, Settings as Cog, Upload, Wallet } from 'lucide-react';
+import { Palette as PaletteIcon, BookOpen, CalendarDays, Shirt, Calculator, CalendarClock, Clapperboard, Castle, Database, Eye, Gamepad2, History, Languages, LineChart, Settings as Cog, Upload, Wallet } from 'lucide-react';
 import { store, useData } from '../../data/store';
 import { updateSettings } from '../../data/actions';
 import type { BackupInfo } from '../../data/backend';
@@ -11,6 +11,7 @@ import { Card, Chips, ConfirmButton, Empty, Field, Page, Row, Section, Segmented
 import { changeDetails, initial, isSystemChange } from '../../domain/changes';
 import { longDate } from '../../domain/dates';
 import { Importer } from './Welcome';
+import { Utseende } from './Utseende';
 import { deviceUser, setDeviceUser, toast } from '../Boot';
 import { Presence } from '../components/Presence';
 import { disablePush, enablePush, pushActive, pushBlocker, testPush, type PushPrefs } from '../../data/push';
@@ -22,6 +23,7 @@ export function Mer({ route }: { route: Route }) {
   if (sub === 'import') return <ImportPage />;
   if (sub === 'logg') return <Log />;
   if (sub === 'guide') return <Guide />;
+  if (sub === 'utseende') return <Utseende />;
   return <Menu />;
 }
 
@@ -43,6 +45,9 @@ function Menu() {
       <TopBand title="Mer" sub={`Inloggad som ${store().user()}`} right={<Presence />} />
       <Page>
         <div className="desk-flow">
+        <Card pad={false}>
+          {item('#/mer/utseende', PaletteIcon, 'Utseende', 'Byt mellan jarvis-mod-1 och jarvis-mod-2, eller varje måndag')}
+        </Card>
         <Section title="Planering">
           <Card pad={false}>
             {item('#/planering/kalkyl', Calculator, 'Kalkyl', 'Räkna på Doorzo-plagg innan du köper')}
@@ -54,6 +59,8 @@ function Menu() {
           </Card>
         </Section>
         <Card pad={false}>
+          {item('#/garderob', Shirt, 'Garderoben', 'Allt osålt lager som bilder, äldst först')}
+          {item('#/aret', CalendarDays, 'Säljåret', 'Varje dag på året, bästa veckodagar och plattformar')}
           {item('#/byn', Castle, 'Agentbyn', 'Dina sju agenter, deras chatt och vad de har gjort')}
           {ds.settings.gameEnabled && item('#/spelet', Gamepad2, 'Spelet', 'Uppdrag, världar och bossar')}
         </Card>

@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useMod } from '../mod';
+import { NorenTop } from './Shell2';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { kr, parseKr, toOre } from '../../domain/money';
@@ -11,8 +13,10 @@ export function cx(...xs: (string | false | null | undefined)[]) {
 // ---------- Layout ----------
 
 export function TopBand({ title, sub, right, children, back }: { title: string; sub?: ReactNode; right?: ReactNode; children?: ReactNode; back?: string }) {
+  const mod = useMod();
   return (
     <header className="top-band safe-top px-5 pb-5 lg:px-8 lg:pb-7">
+      {mod === 2 && <NorenTop />}
       <div className="relative z-10 flex items-start justify-between gap-3">
         <div className="min-w-0">
           {back && (
