@@ -57,3 +57,24 @@ describe('Veckans puls och Garderoben', () => {
     expect(w[0].age).toBe(29);
   });
 });
+
+import { fadeLevel, roiPct } from '../../src/domain/insights';
+import { DENIM_FACTS, factOfDay } from '../../src/domain/denimfacts';
+describe('fade, kvitto och Denimskolan', () => {
+  it('fade mellan 0 och 1', () => {
+    expect(fadeLevel(500000, 1000000)).toBe(0.5);
+    expect(fadeLevel(2000000, 1000000)).toBe(1);
+    expect(fadeLevel(0, 0)).toBe(0);
+    expect(fadeLevel(100, 0)).toBe(1);
+  });
+  it('ROI på hemkostnaden', () => {
+    expect(roiPct(80000, 30000)).toBe(167);
+    expect(roiPct(20000, 40000)).toBe(-50);
+    expect(roiPct(1000, 0)).toBeNull();
+  });
+  it('samma fakta hela dagen, en annan nästa dag', () => {
+    expect(factOfDay('2026-11-30')).toBe(factOfDay('2026-11-30'));
+    expect(factOfDay('2026-11-30')).not.toBe(factOfDay('2026-12-01'));
+    expect(DENIM_FACTS.length).toBeGreaterThanOrEqual(20);
+  });
+});

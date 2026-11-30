@@ -28,6 +28,7 @@ import { meKey } from './me';
 import { ModContext } from './mod';
 import { Palette } from './components/Palette';
 import { Dock } from './components/Shell2';
+import { ReceiptLayer } from './components/Receipt';
 
 const TABS = [
   { id: 'idag', label: 'Idag', icon: Home },
@@ -192,6 +193,7 @@ export function App() {
       <Intro />
       <MorningBriefing enabled={ready && (store().backend.intro?.seen ?? true)} />
       <Palette onQuick={setQuick} />
+      <ReceiptLayer />
     </div>
     </ModContext.Provider>
   );

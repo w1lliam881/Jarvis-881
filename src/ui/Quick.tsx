@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { go } from './router';
 import { ClipboardPaste, ListPlus, Package, Receipt, ShoppingBag } from 'lucide-react';
 import { useData } from '../data/store';
+import { showReceipt } from './components/Receipt';
 import { addDraft, addItems, addTask, bookEvent, createDrop, sellItem } from '../data/actions';
 import { todayISO } from '../domain/dates';
 import { EVENT_TYPES } from '../domain/ledger';
@@ -98,7 +99,7 @@ export function SaleSheet({ onClose, itemId: preset }: { onClose: () => void; it
     setBusy(false);
     if (ok) {
       confetti();
-      toast(`Sålt! Vinst ${kr(price - chosen.landed)}`);
+      showReceipt({ name: chosen.item.name, productId: chosen.item.productId, price, landed: chosen.landed, platform, date });
       onClose();
     }
   };

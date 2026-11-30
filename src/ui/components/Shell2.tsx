@@ -3,12 +3,13 @@ import { BarChart3, Home, MoreHorizontal, Package, Plus, Search, ShoppingBag } f
 import { openPalette } from './Palette';
 import { cx } from './ui';
 
-/** Överst i varje rubrik (jarvis-mod-2): 881 som en tryckt sigill och sökknappen. */
+/** Överst i varje rubrik (jarvis-mod-2): 881 som en läderlapp (som på jeansens linning) och sökknappen. */
 export function NorenTop() {
   return (
     <div className="noren-top relative z-10 mb-3 flex items-center justify-between">
-      <a href="#/idag" className="mon2" aria-label="Jarvis, till Idag">
-        881
+      <a href="#/idag" className="patch2" aria-label="Jarvis, till Idag">
+        <span className="patch2-num">881</span>
+        <span className="patch2-sub">denim från japan</span>
       </a>
       <button type="button" onClick={openPalette} className="search2" aria-label="Sök plagg, sidor eller vad du vill göra">
         <Search size={17} strokeWidth={2.2} aria-hidden />

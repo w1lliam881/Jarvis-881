@@ -24,6 +24,9 @@ import { AgentSprite } from '../../game/village';
 import { agentById, agentsIdleHours, agoText } from '../../domain/agents';
 import { clipsMissingStats } from '../../domain/clips';
 import { useMod } from '../mod';
+import { showStamp } from '../components/Receipt';
+import { factOfDay } from '../../domain/denimfacts';
+import { fadeLevel } from '../../domain/insights';
 import { NorenTop } from '../components/Shell2';
 import { cumulative } from '../../domain/pace';
 import { weekPulse } from '../../domain/insights';
@@ -133,6 +136,7 @@ function Overview({ ds, o }: { ds: Dataset; o: ReturnType<typeof overview> }) {
       <DoorzoBar />
       <PlaceTiles ds={ds} />
       <WeekPulse ds={ds} />
+      <DenimSchool />
       <div className="kpi-grid grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <a href="#/lager" className="card p-3 lg:p-4">
           <span className="block text-[12px] text-muted">Lagervärde</span>
@@ -309,7 +313,7 @@ function TaskRow({ t }: { t: Task }) {
         role="checkbox"
         aria-checked={t.done}
         aria-label={t.done ? `Markera "${t.title}" som ej klar` : `Markera "${t.title}" som klar`}
-        onClick={() => void toggleTask(t.id).then((ok) => ok && !t.done && toast('Bockad'))}
+        onClick={() => void toggleTask(t.id).then((ok) => ok && !t.done && (showStamp(), toast('Bockad')))}
         className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-md border-[1.8px]', t.done ? 'border-accent bg-accent text-surface' : 'border-line bg-bg')}
       >
         {t.done && <span className="text-[13px] font-bold">✓</span>}
@@ -660,14 +664,18 @@ function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: Retur
   const goalOre = goalKr ? goalKr * 100 : 0;
   const pct = goalOre ? Math.round((o.soldRevenue / goalOre) * 100) : null;
   const m = monthName(o.month, false).toLowerCase().slice(0, 3);
+  const lastMonth = useMemo(() => dailySales(ds, prevMonth(o.month)).reduce((a, b) => a + b, 0), [ds, o.month]);
+  const fade = fadeLevel(o.soldRevenue, goalOre || lastMonth);
   return (
-    <header className="top-band hero2 safe-top px-5 pb-5 lg:px-8 lg:pb-7">
+    <header className="top-band hero2 safe-top px-5 pb-5 lg:px-8 lg:pb-7" style={{ ['--fade' as string]: fade }}>
+      <Whiskers />
       <NorenTop />
       <div className="relative z-10">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[13px] text-on-forest-muted">{longDate(today)}</div>
             <h1 className="hero2-hello m-0 truncate">{meName() ? `Hej ${meName()}` : 'Hej'}</h1>
+            <TokyoChip yenPerSek={ds.settings.yenPerSek} />
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {ds.settings.gameEnabled && <StreakChip ds={ds} />}
@@ -686,6 +694,14 @@ function Hero2({ ds, o, daily, goalName, goalKr, view }: { ds: Dataset; o: Retur
                 </>
               )}
             </p>
+            <div className="fade-meter mt-3" title="Jeansen bleks när du säljer. 100 % = månadsmålet, eller förra månadens försäljning om du inte har något mål.">
+              <span className="fade-label">
+                Fade {Math.round(fade * 100)} %<span className="text-on-forest-muted"> {goalOre ? 'av målet' : 'av förra månaden'}</span>
+              </span>
+              <span className="fade-track">
+                <i style={{ width: `${Math.round(fade * 100)}%` }} />
+              </span>
+            </div>
           </div>
           <div>
             <PaceChart daily={daily} days={days} goalOre={goalOre} />
@@ -805,5 +821,70 @@ function WeekPulse({ ds }: { ds: Dataset }) {
       </div>
       <div className="mt-2 text-[11.5px] text-muted">Måndag till idag ({p.days} {p.days === 1 ? 'dag' : 'dagar'}) jämfört med samma dagar förra veckan.</div>
     </a>
+  );
+}
+
+/** Klockan i Tokyo (auktioner slutar i japansk tid) och vad 1 000 yen är i kronor. */
+function TokyoChip({ yenPerSek }: { yenPerSek: number }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const time = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }).format(now);
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5 text-[12.5px]">
+      <span className="tokyo-chip" title="Klockan i Japan. Auktioner på Yahoo och Mercari räknar japansk tid.">
+        <span aria-hidden>東京</span> Tokyo {time}
+      </span>
+      {yenPerSek > 0 && (
+        <span className="tokyo-chip" title="Ungefärlig kurs från Inställningar">
+          1 000 ¥ ≈ {kr(Math.round((1000 / yenPerSek) * 100))}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Urblekta streck (whiskers) i jeanstyget. Syns mer ju mer du sålt (--fade). */
+function Whiskers() {
+  return (
+    <svg className="whiskers" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden>
+      <defs>
+        <filter id="wh-blur" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+      <g filter="url(#wh-blur)" stroke="#fff" fill="none" strokeLinecap="round">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <path key={`l${i}`} d={`M${-10 + i * 6},${120 + i * 26} Q${90 + i * 10},${150 + i * 20} ${170 - i * 8},${120 + i * 30}`} strokeWidth={10 - i} opacity={0.9 - i * 0.12} />
+        ))}
+        {[0, 1, 2, 3].map((i) => (
+          <path key={`r${i}`} d={`M${410 - i * 6},${80 + i * 28} Q${330 - i * 10},${110 + i * 20} ${270 + i * 8},${84 + i * 30}`} strokeWidth={9 - i} opacity={0.8 - i * 0.14} />
+        ))}
+        <ellipse cx="300" cy="250" rx="110" ry="40" fill="#fff" stroke="none" opacity="0.35" />
+      </g>
+    </svg>
+  );
+}
+
+/** Denimskolan: en fakta eller ett japanskt köpord om dagen. */
+function DenimSchool() {
+  const f = factOfDay(todayISO());
+  return (
+    <div className="denim-school card p-4">
+      <div className="flex items-start gap-3">
+        {f.ja && (
+          <span className="denim-ja" lang="ja">
+            {f.ja}
+          </span>
+        )}
+        <div className="min-w-0">
+          <div className="text-[12px] text-muted">Denimskolan, dagens ord</div>
+          <div className="text-[16px] font-semibold">{f.title}</div>
+        </div>
+      </div>
+      <p className="m-0 mt-2 text-[14px] leading-relaxed">{f.text}</p>
+    </div>
   );
 }

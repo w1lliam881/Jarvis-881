@@ -134,3 +134,14 @@ export function sellingStreaks(cells: DayCell[], today: ISODate): { best: number
   }
   return { best, current };
 }
+
+/** Hur "urblekta" jeansen på Idag är: 0 till 1, sålt mot målet (eller mot förra månaden om inget mål finns). */
+export function fadeLevel(sold: Ore, target: Ore): number {
+  if (target <= 0) return sold > 0 ? 1 : 0;
+  return Math.max(0, Math.min(1, sold / target));
+}
+
+/** Avkastning i procent på hemkostnaden, avrundad. null om hemkostnaden är 0. */
+export function roiPct(price: Ore, landed: Ore): number | null {
+  return landed > 0 ? Math.round(((price - landed) / landed) * 100) : null;
+}

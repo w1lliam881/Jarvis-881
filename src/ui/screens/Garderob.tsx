@@ -75,10 +75,10 @@ function Photo({ item }: { item: Parameters<typeof itemImage>[0] & { name: strin
       {src && !failed ? (
         <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
       ) : (
-        <span className="grid h-full w-full place-items-center p-3 text-center">
+        <span className="ward-ph grid h-full w-full place-items-center p-3 text-center">
           <span>
-            <span className="block font-serif text-[34px] leading-none text-accent">{(item.brand || item.name || '?').charAt(0).toUpperCase()}</span>
-            <span className="mt-1 block text-[11.5px] text-muted">Ingen bild än</span>
+            <span className="ward-ph-letter block font-serif text-[34px] leading-none text-accent">{(item.brand || item.name || '?').charAt(0).toUpperCase()}</span>
+            <span className="ward-ph-sub mt-1 block text-[11.5px] text-muted">Ingen bild än</span>
           </span>
         </span>
       )}
