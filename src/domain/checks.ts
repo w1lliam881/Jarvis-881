@@ -1,6 +1,6 @@
 import { daysBetween } from './dates';
 import { findDuplicateSales, isBalanced, unlinkedSales, voucherBalance, saleAmount } from './ledger';
-import { allLanded, isSold, live } from './metrics';
+import { allLanded, dropCustoms, dropShipping, isSold, live } from './metrics';
 import { kr } from './money';
 import type { Dataset, ISODate } from './types';
 
@@ -79,8 +79,8 @@ export function runChecks(ds: Dataset, today: ISODate): IssueGroup[] {
     title: 'Frakt eller tull saknas',
     hint: 'Utan dem blir vinsten för hög. Gäller drops som är hemma.',
     refs: live(ds.drops)
-      .filter((d) => d.status === 'hemma' && (((ds.settings.migratedAt ?? '') !== '' && d.createdAt > (ds.settings.migratedAt ?? '')) || daysBetween(d.date, today) <= 60) && ds.items.some((i) => i.dropId === d.id && !i.deletedAt) && (!d.shipping || !d.customs))
-      .map((d) => ({ kind: 'drop', id: d.id, label: `${d.name} · frakt ${kr(d.shipping)} · tull ${kr(d.customs)}` })),
+      .filter((d) => d.status === 'hemma' && (((ds.settings.migratedAt ?? '') !== '' && d.createdAt > (ds.settings.migratedAt ?? '')) || daysBetween(d.date, today) <= 60) && ds.items.some((i) => i.dropId === d.id && !i.deletedAt) && (!dropShipping(d) || !dropCustoms(d)))
+      .map((d) => ({ kind: 'drop', id: d.id, label: `${d.name} · frakt ${kr(dropShipping(d))} · tull ${kr(dropCustoms(d))}` })),
   });
 
   add({
@@ -104,7 +104,7 @@ export function runChecks(ds: Dataset, today: ISODate): IssueGroup[] {
     severity: 1,
     title: 'Plagg utan vikt i drops med frakt',
     hint: 'Frakten fördelas på vikt, så vikt behövs.',
-    refs: L.filter((l) => l.drop.shipping > 0 && !(l.item.weightKg > 0)).map((l) => ({ kind: 'item', id: l.item.id, label: `${l.item.name} · ${l.drop.name}` })),
+    refs: L.filter((l) => dropShipping(l.drop) > 0 && !(l.item.weightKg > 0)).map((l) => ({ kind: 'item', id: l.item.id, label: `${l.item.name} · ${l.drop.name}` })),
   });
 
   add({

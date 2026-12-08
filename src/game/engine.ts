@@ -2,7 +2,7 @@ import { runChecks, healthScore } from '../domain/checks';
 import { orderPlan, maxPriceFor } from '../domain/calc';
 import { addDays, dayOf, daysBetween, isoWeek, monthOf, prevMonth, todayISO, weekStart } from '../domain/dates';
 import { findDuplicateSales, unlinkedSales } from '../domain/ledger';
-import { allLanded, history, isSold, live, periodPL } from '../domain/metrics';
+import { allLanded, dropCustoms, dropShipping, history, isSold, live, periodPL } from '../domain/metrics';
 import type { Dataset, GameState, ISODate } from '../domain/types';
 import { chestsXp, streakOf, streakXp, tasksXp } from './fun';
 
@@ -146,7 +146,7 @@ export function generateQuests(ds: Dataset, today: ISODate, activeIds: Set<strin
         benefit: 'Rätt hemkostnad och vinst per plagg',
         priority: 3,
         minutes: 3,
-        progress: { cur: d.customs >= 1000 ? 1 : 0, target: 1 },
+        progress: { cur: dropCustoms(d) >= 1000 ? 1 : 0, target: 1 },
         route: `#/lager/drop/${d.id}`,
       });
     }
@@ -160,7 +160,7 @@ export function generateQuests(ds: Dataset, today: ISODate, activeIds: Set<strin
         benefit: 'Rätt hemkostnad och vinst per plagg',
         priority: 3,
         minutes: 3,
-        progress: { cur: d.shipping >= 1000 ? 1 : 0, target: 1 },
+        progress: { cur: dropShipping(d) >= 1000 ? 1 : 0, target: 1 },
         route: `#/lager/drop/${d.id}`,
       });
     }
@@ -211,7 +211,7 @@ export function generateQuests(ds: Dataset, today: ISODate, activeIds: Set<strin
     add({ id: `calc:${week}`, scope: 'vecka', category: 'Inköp', title: 'Gör kalkyl på 3 Doorzo-plagg inför nästa order', detail: `Lagret räcker ungefär ${plan.weeksOfStock.toFixed(1)} veckor.`, benefit: 'Köp bara det som klarar dina krav', priority: 2, minutes: 15, progress: { cur: Math.min(3, candWeek), target: 3 }, route: '#/planering/kalkyl' });
   if (ds.settings.budget === 0 && soon)
     add({ id: `budget:${month}`, scope: 'vecka', category: 'Inköp', title: 'Sätt en budget för nästa drop', detail: 'Då får du antal och maxpris per kategori.', benefit: 'Du vet vad dropen får kosta', priority: 1, minutes: 5, progress: { cur: ds.settings.budget > 0 ? 1 : 0, target: 1 }, route: '#/planering/framtid' });
-  const noWeight = L.filter((l) => l.drop.shipping > 0 && !(l.item.weightKg > 0)).length;
+  const noWeight = L.filter((l) => dropShipping(l.drop) > 0 && !(l.item.weightKg > 0)).length;
   if (noWeight || activeIds.has(`weight:${week}`))
     add({ id: `weight:${week}`, scope: 'dag', category: 'Inköp', title: `Lägg in vikt på ${noWeight || 'alla'} plagg`, detail: 'Vikten styr frakten per plagg och kalkylen för nästa order.', benefit: 'Frakten per plagg blir rätt', priority: 1, minutes: 5, progress: { cur: noWeight ? 0 : 1, target: 1 }, route: '#/ekonomi/kontroll' });
 

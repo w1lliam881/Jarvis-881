@@ -1,7 +1,7 @@
 import { closeIdGaps, nextProductIds } from '../domain/productid';
 import { matchPaid } from '../domain/reconcile';
 import { openChest, withVisit, type SideQuest } from '../game/fun';
-import { live } from '../domain/metrics';
+import { live, nextParcelName } from '../domain/metrics';
 import { productIdFrom } from '../domain/import-v14';
 import { baseRecord, newId } from '../domain/defaults';
 import { eventLines, EVENT_TYPES, lockedSaleConflict, nextVoucherNr } from '../domain/ledger';
@@ -19,6 +19,7 @@ import type {
   InboxDraft,
   Item,
   Ore,
+  Parcel,
   Platform,
   Settings,
   Task,
@@ -109,6 +110,63 @@ export function updateDrop(id: string, patch: Partial<Drop>, label = 'Drop spara
   return store().save(label, (ds) => {
     const d = find(ds.drops, id);
     return d ? [{ collection: 'drops', record: { ...d, ...patch } as never }] : [];
+  });
+}
+
+/** Nytt paket i en drop ("Paket 1", "Paket 2" ...). Returnerar paketets id. */
+export async function addParcel(dropId: string): Promise<string | null> {
+  const id = newId('pkg');
+  const ok = await store().save('Paket tillagt', (ds) => {
+    const d = find(ds.drops, dropId);
+    if (!d) return [];
+    const pk: Parcel = { id, name: nextParcelName(d.packages ?? []), shipping: 0, customs: 0, shippingDate: null, customsDate: null };
+    return [{ collection: 'drops', record: { ...d, packages: [...(d.packages ?? []), pk] } as never }];
+  });
+  return ok ? id : null;
+}
+
+/** Ändra ett paket. Får frakt eller tull ett belopp utan datum bokförs det på dagens datum. */
+export function updateParcel(dropId: string, parcelId: string, patch: Partial<Omit<Parcel, 'id'>>, label = 'Paket sparat'): Promise<boolean> {
+  return store().save(label, (ds) => {
+    const d = find(ds.drops, dropId);
+    if (!d) return [];
+    const packages = (d.packages ?? []).map((p) => {
+      if (p.id !== parcelId) return p;
+      const n = { ...p, ...patch };
+      if (n.shipping > 0 && !n.shippingDate) n.shippingDate = todayISO();
+      if (n.customs > 0 && !n.customsDate) n.customsDate = todayISO();
+      return n;
+    });
+    return [{ collection: 'drops', record: { ...d, packages } as never }];
+  });
+}
+
+/** Ta bort ett paket. Plaggen i det blir utan paket. */
+export function deleteParcel(dropId: string, parcelId: string): Promise<boolean> {
+  return store().save('Paket borttaget', (ds) => {
+    const d = find(ds.drops, dropId);
+    if (!d) return [];
+    const changes: Change[] = [{ collection: 'drops', record: { ...d, packages: (d.packages ?? []).filter((p) => p.id !== parcelId) } as never }];
+    for (const i of ds.items) if (!i.deletedAt && i.dropId === dropId && i.packageId === parcelId) changes.push({ collection: 'items', record: { ...i, packageId: null } as never });
+    return changes;
+  });
+}
+
+/**
+ * Bestäm vilka plagg som ligger i ett paket: de ikryssade läggs i paketet (flyttas från ett
+ * annat paket om de låg där), de som var i paketet men inte är ikryssade blir utan paket.
+ */
+export function setParcelItems(dropId: string, parcelId: string, itemIds: string[]): Promise<boolean> {
+  const want = new Set(itemIds);
+  return store().save('Plagg i paketet sparade', (ds) => {
+    const changes: Change[] = [];
+    for (const i of ds.items) {
+      if (i.deletedAt || i.dropId !== dropId) continue;
+      const inIt = i.packageId === parcelId;
+      if (want.has(i.id) && !inIt) changes.push({ collection: 'items', record: { ...i, packageId: parcelId } as never });
+      else if (!want.has(i.id) && inIt) changes.push({ collection: 'items', record: { ...i, packageId: null } as never });
+    }
+    return changes;
   });
 }
 

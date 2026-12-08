@@ -1,4 +1,4 @@
-import { isSold, itemsOfDrop, live } from './metrics';
+import { dropCustoms, dropShipping, isSold, itemsOfDrop, live, parcelsOf } from './metrics';
 import type { Account, Dataset, Drop, EventType, ISODate, Item, Ore, Voucher, VoucherLine } from './types';
 
 export const ACCOUNTS: Record<number, string> = {
@@ -127,7 +127,7 @@ export function desiredForDrop(ds: Dataset, drop: Drop): DesiredVoucher[] {
 
   if (hasLinkedManual(ds, drop.id)) {
     // Delar av inköpet är bokade manuellt: boka bara skillnaden som justering.
-    const diff = near0(purchase + drop.shipping + drop.customs - linkedManualCosts(ds, drop.id));
+    const diff = near0(purchase + dropShipping(drop) + dropCustoms(drop) - linkedManualCosts(ds, drop.id));
     if (diff !== 0)
       out.push({
         key: `drop:${drop.id}:purchase`,
@@ -165,6 +165,27 @@ export function desiredForDrop(ds: Dataset, drop: Drop): DesiredVoucher[] {
         dropId: drop.id,
         itemId: null,
       });
+    // Paket: egen frakt och tull per paket, var sitt verifikat.
+    for (const p of parcelsOf(drop)) {
+      if (p.shipping > 0)
+        out.push({
+          key: `drop:${drop.id}:pkg:${p.id}:shipping`,
+          date: p.shippingDate || drop.date,
+          text: `Frakt ${drop.name}, ${p.name}`,
+          lines: [l(5710, p.shipping, 0), l(1930, 0, p.shipping)],
+          dropId: drop.id,
+          itemId: null,
+        });
+      if (p.customs > 0)
+        out.push({
+          key: `drop:${drop.id}:pkg:${p.id}:customs`,
+          date: p.customsDate || p.shippingDate || drop.date,
+          text: `Tull och importmoms ${drop.name}, ${p.name}`,
+          lines: [l(5720, p.customs, 0), l(1930, 0, p.customs)],
+          dropId: drop.id,
+          itemId: null,
+        });
+    }
   }
 
   // Äldre plagg som bokförs samlat: ett verifikat per drop och försäljningsmånad,

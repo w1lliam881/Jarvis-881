@@ -1,7 +1,7 @@
 import { allocate } from './money';
 import { inferBrand } from './doorzo';
 import { daysBetween, monthOf } from './dates';
-import type { Category, Dataset, Drop, ISODate, Item, Ore, Voucher } from './types';
+import type { Category, Dataset, Drop, ISODate, Item, Ore, Parcel, Voucher } from './types';
 
 export const live = <T extends { deletedAt?: string | null }>(xs: T[]): T[] => xs.filter((x) => !x.deletedAt);
 
@@ -18,14 +18,64 @@ export interface LandedItem {
   profit: Ore | null;
 }
 
+/** Dropens paket (tom lista om den inte har några). */
+export const parcelsOf = (drop: Drop): Parcel[] => drop.packages ?? [];
+
+/** Paketet som plagget ligger i, eller null (okänt paket-id räknas som inget paket). */
+export function parcelOfItem(drop: Drop, item: Item): Parcel | null {
+  return item.packageId ? (parcelsOf(drop).find((p) => p.id === item.packageId) ?? null) : null;
+}
+
+/** Namn på nästa paket: "Paket 1", "Paket 2" ... (första lediga numret). */
+export function nextParcelName(existing: Parcel[]): string {
+  const taken = new Set(existing.map((p) => p.name.trim().toLowerCase()));
+  let n = existing.length + 1;
+  for (let k = 1; k <= existing.length + 1; k++) if (!taken.has(`paket ${k}`)) { n = k; break; }
+  return `Paket ${n}`;
+}
+
+/** All frakt i dropen: frakt utan paket plus varje pakets frakt. */
+export const dropShipping = (drop: Drop): Ore => drop.shipping + parcelsOf(drop).reduce((s, p) => s + p.shipping, 0);
+/** All tull i dropen: tull utan paket plus varje pakets tull. */
+export const dropCustoms = (drop: Drop): Ore => drop.customs + parcelsOf(drop).reduce((s, p) => s + p.customs, 0);
+
+/** Fördela belopp på en grupp plagg; saknas plagg i gruppen fördelas det på hela dropen. */
+function spread(amount: Ore, group: number[], all: number[], weightOf: (k: number) => number, out: Ore[]) {
+  if (!amount) return;
+  const idx = group.length ? group : all;
+  if (!idx.length) return;
+  const parts = allocate(amount, idx.map(weightOf));
+  idx.forEach((k, j) => (out[k] += parts[j]));
+}
+
 /**
  * Hemkostnad per plagg i en drop.
  * Frakt fördelas på vikt (lika om vikt saknas helt), tull på inköpsvärde (lika om inköpsvärde saknas).
+ * Har dropen paket fördelas varje pakets frakt och tull bara på plaggen i det paketet,
+ * och dropens egen frakt och tull på plaggen utan paket. Ett paket utan plagg (eller frakt
+ * utan paket när alla plagg ligger i paket) fördelas på hela dropen, så summan alltid stämmer.
  * Fördelningen sker i hela ören så att summan alltid stämmer exakt.
  */
 export function landedForDrop(drop: Drop, items: Item[], packaging: Ore): LandedItem[] {
-  const ship = allocate(drop.shipping, items.map((i) => i.weightKg));
-  const cust = allocate(drop.customs, items.map((i) => i.cost));
+  const ship = items.map(() => 0);
+  const cust = items.map(() => 0);
+  const all = items.map((_, k) => k);
+  const w = (k: number) => items[k].weightKg;
+  const c = (k: number) => items[k].cost;
+  const groups = new Map<string, number[]>();
+  const loose: number[] = [];
+  items.forEach((it, k) => {
+    const p = parcelOfItem(drop, it);
+    if (p) groups.set(p.id, [...(groups.get(p.id) ?? []), k]);
+    else loose.push(k);
+  });
+  spread(drop.shipping, loose, all, w, ship);
+  spread(drop.customs, loose, all, c, cust);
+  for (const p of parcelsOf(drop)) {
+    const g = groups.get(p.id) ?? [];
+    spread(p.shipping, g, all, w, ship);
+    spread(p.customs, g, all, c, cust);
+  }
   return items.map((item, k) => {
     const landed = item.cost + ship[k] + cust[k] + packaging;
     return {
@@ -92,7 +142,7 @@ export function dropStats(ds: Dataset, drop: Drop): DropStats {
       revenue += l.item.salePrice;
     } else unsoldCost += l.landed;
   }
-  if (L.length === 0) cost = drop.shipping + drop.customs;
+  if (L.length === 0) cost = dropShipping(drop) + dropCustoms(drop);
   const avgSale = sold ? Math.round(revenue / sold) : 0;
   return {
     drop,
@@ -178,13 +228,15 @@ export function history(ds: Dataset, today: ISODate): History {
       W += i.weightKg;
       P += i.cost;
     }
-    if (W > 0 && d.shipping > 0) {
-      Fw += d.shipping;
+    const dS = dropShipping(d),
+      dC = dropCustoms(d);
+    if (W > 0 && dS > 0) {
+      Fw += dS;
       Ww += W;
     }
-    if (P > 0 && d.shipping > 0 && d.customs > 0) {
-      Tp += d.customs;
-      Pp += P + d.shipping;
+    if (P > 0 && dS > 0 && dC > 0) {
+      Tp += dC;
+      Pp += P + dS;
     }
     const old = daysBetween(d.date, today) > 45;
     for (const l of L) {

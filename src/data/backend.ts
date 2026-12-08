@@ -93,6 +93,8 @@ export function validateMutations(muts: Mutation[]): void {
     }
     if (m.collection === 'drops') {
       for (const k of ['shipping', 'customs'] as const) if (!Number.isInteger(r[k]) || (r[k] as number) < 0) throw new ValidationError('Ogiltigt belopp på drop.');
+      for (const p of (r.packages as { shipping: unknown; customs: unknown }[] | undefined) ?? [])
+        for (const v of [p.shipping, p.customs]) if (!Number.isInteger(v) || (v as number) < 0) throw new ValidationError('Ogiltigt belopp på paket.');
     }
   }
 }
