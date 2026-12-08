@@ -36,6 +36,21 @@ export interface Drop extends BaseRecord {
   ok: CheckStatus;
   /** Planen för dropen (Planners mall), sparad innan den köps. Jämförs med utfallet. */
   plan?: DropPlan | null;
+  /**
+   * Paket som dropen skickas hem i. Varje paket har egen frakt och tull som bara fördelas
+   * på plaggen i paketet (Item.packageId). shipping/customs ovan gäller plagg utan paket.
+   */
+  packages?: Parcel[];
+}
+
+/** Ett paket inom en drop, med egen frakt och tull. */
+export interface Parcel {
+  id: ID;
+  name: string;
+  shipping: Ore;
+  customs: Ore;
+  shippingDate: ISODate | null;
+  customsDate: ISODate | null;
 }
 
 export interface DropPlan {
@@ -81,6 +96,8 @@ export interface Item extends BaseRecord {
   ok: CheckStatus;
   saleBooking: SaleBooking;
   location: string;
+  /** Paketet (Parcel.id i dropen) som plagget skickas i. Saknas = inget paket. */
+  packageId?: ID | null;
   listedAt: ISODate | null;
   returnedAt: ISODate | null;
 }

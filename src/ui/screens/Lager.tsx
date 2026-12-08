@@ -4,7 +4,7 @@ import { adText, measuresFilled, MEASURES } from '../../domain/ad';
 import { useData } from '../../data/store';
 import { addItems, closeDropIdGaps, deleteDrop, matchDropToPaid, updateSettings, deleteItem, returnItem, setOk, undoSale, updateDrop, updateItem } from '../../data/actions';
 import { daysBetween, monthName, todayISO } from '../../domain/dates';
-import { allLanded, dropStats, isSold, landedForDrop, itemsOfDrop, live, type LandedItem } from '../../domain/metrics';
+import { allLanded, dropStats, isSold, landedForDrop, itemsOfDrop, live, parcelOfItem, parcelsOf, type LandedItem } from '../../domain/metrics';
 import { kr } from '../../domain/money';
 import { parseLines } from '../../domain/parse';
 import { CATEGORIES, PLATFORMS, type CheckStatus, type Dataset, type Drop, type DropStatus, type Item } from '../../domain/types';
@@ -18,6 +18,7 @@ import { effectiveRate, matchPaid } from '../../domain/reconcile';
 import { ItemThumb } from '../components/ItemThumb';
 import { Attachments } from './Attachments';
 import { DropPlanCard } from './DropPlan';
+import { ParcelsSection } from './Parcels';
 import { OwnerChip } from '../components/OwnerChip';
 import { toast } from '../Boot';
 
@@ -283,10 +284,10 @@ function DropView({ id }: { id: string }) {
             <Field label="Datum">
               <input type="date" className="field" value={drop.date} onChange={(e) => e.target.value && up({ date: e.target.value })} />
             </Field>
-            <Field label="Frakt" hint={drop.shippingDate ? `bokförd ${drop.shippingDate}` : 'fördelas på vikt'}>
+            <Field label={parcelsOf(drop).length ? 'Frakt utan paket' : 'Frakt'} hint={drop.shippingDate ? `bokförd ${drop.shippingDate}` : 'fördelas på vikt'}>
               <MoneyInput value={drop.shipping} onCommit={(v) => up({ shipping: v })} />
             </Field>
-            <Field label="Tull och importmoms" hint={drop.customsDate ? `bokförd ${drop.customsDate}` : 'fördelas på inköpsvärde'}>
+            <Field label={parcelsOf(drop).length ? 'Tull utan paket' : 'Tull och importmoms'} hint={drop.customsDate ? `bokförd ${drop.customsDate}` : 'fördelas på inköpsvärde'}>
               <MoneyInput value={drop.customs} onCommit={(v) => up({ customs: v })} />
             </Field>
             <Field label="Status">
@@ -308,6 +309,7 @@ function DropView({ id }: { id: string }) {
             </button>
           </div>
         </Card>
+        <ParcelsSection drop={drop} landed={L} />
         </div>
         <div className="desk-col xl:row-span-2">
 
@@ -340,7 +342,7 @@ function DropView({ id }: { id: string }) {
                         <ItemThumb item={l.item} size={48} />
                         <span className="min-w-0">
                           <span className="block truncate font-medium">{l.item.name}</span>
-                          <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size].filter(Boolean).join(' · ')}</span>
+                          <span className="block truncate text-[12px] text-muted">{[l.item.productId, l.item.brand, l.item.size, parcelOfItem(drop, l.item)?.name].filter(Boolean).join(' · ')}</span>
                         </span>
                       </a>
                     </td>
@@ -537,6 +539,16 @@ function ItemView({ id }: { id: string }) {
           <Field label="Vikt (kg)">
             <TextInput value={item.weightKg ? String(item.weightKg).replace('.', ',') : ''} inputMode="decimal" onCommit={(v) => up({ weightKg: Math.max(0, parseFloat(v.replace(',', '.')) || 0) })} />
           </Field>
+          {parcelsOf(drop).length > 0 && (
+            <Field label="Paket" hint="Paketets frakt och tull fördelas på plaggen i paketet">
+              <Select
+                value={parcelOfItem(drop, item)?.id ?? ''}
+                options={['', ...parcelsOf(drop).map((p) => p.id)]}
+                labels={Object.fromEntries([['', 'Inget paket'], ...parcelsOf(drop).map((p) => [p.id, p.name])])}
+                onChange={(v) => up({ packageId: v || null }, v ? 'Plagget flyttat till paketet' : 'Plagget utan paket')}
+              />
+            </Field>
+          )}
           <Field label="Senast publicerad">
             <input type="date" className="field" value={item.listedAt ?? ''} onChange={(e) => up({ listedAt: e.target.value || null })} />
           </Field>
@@ -551,7 +563,7 @@ function ItemView({ id }: { id: string }) {
           <dl className="m-0 grid grid-cols-[1fr_auto] gap-y-1 text-[14px]">
             <dt className="text-muted">Inköp</dt>
             <dd className="num m-0 text-right">{kr(item.cost, { decimals: true })}</dd>
-            <dt className="text-muted">Andel frakt ({item.weightKg || 0} kg)</dt>
+            <dt className="text-muted">Andel frakt ({item.weightKg || 0} kg{parcelOfItem(drop, item) ? `, ${parcelOfItem(drop, item)!.name}` : ''})</dt>
             <dd className="num m-0 text-right">{kr(L.shippingShare, { decimals: true })}</dd>
             <dt className="text-muted">Andel tull</dt>
             <dd className="num m-0 text-right">{kr(L.customsShare, { decimals: true })}</dd>

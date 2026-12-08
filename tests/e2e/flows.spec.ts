@@ -167,6 +167,28 @@ test('stäm av droppen mot banken fördelar skillnaden på plaggen', async ({ pa
   await expect(page.getByRole('button', { name: /Stäm av mot banken/ })).toContainText('Plaggen: 360 kr');
 });
 
+test('paket i en drop: kryssa i plagg och egen frakt per paket', async ({ page }) => {
+  await importV14(page);
+  await openFab(page, 'Nytt inköp');
+  await page.getByLabel(/ett per rad/).fill("3x Levi's 501 150\nBarbour jacka 224,90");
+  await page.getByRole('button', { name: 'Skapa drop med 4 plagg' }).click();
+  await expect(page.getByText(/Sparat · Ny drop/)).toBeVisible();
+  await page.goto('/#/lager/drops');
+  await page.getByRole('link', { name: /Drop 10/ }).click();
+  await page.getByRole('button', { name: 'Nytt paket' }).click();
+  await expect(page.getByText('Kryssa i plaggen i Paket 1')).toBeVisible();
+  await page.getByRole('checkbox', { name: /Barbour jacka/ }).check();
+  await page.getByRole('button', { name: 'Spara 1 plagg' }).click();
+  await expect(page.getByRole('button', { name: 'Välj plagg (1)' })).toBeVisible();
+  const frakt = page.getByRole('textbox', { name: 'Frakt kr fördelas på vikt', exact: true });
+  await frakt.fill('120');
+  await frakt.blur();
+  await expect(page.getByText(/1 plagg · .* · 120 kr per plagg i snitt/)).toBeVisible();
+  await expect(page.getByText('3 plagg ligger inte i något paket. De får dropens frakt och tull ovan.')).toBeVisible();
+  await page.goto('/#/ekonomi/verifikat');
+  await expect(page.getByText(/Frakt Drop 10, Paket 1/)).toBeVisible();
+});
+
 test('delad länk till appen öppnar inköpet', async ({ page }) => {
   await importV14(page);
   await page.goto('/?text=' + encodeURIComponent('https://www.doorzo.com/item?Asin=m27864058974&Price=3000&Title=Nudie+Grim+Tim+W31') + '#/idag');
